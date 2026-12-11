@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Atech Alarm",
+    "slug": "atech-alarm",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "atechalarm",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "com.atech.alarm",
+      "buildNumber": "1",
+      "icon": "./assets/expo.icon"
+    },
+    "android": {
+      "package": "com.atech.alarm",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0F19",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B0F19",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "./plugins/withReleaseSigning"
+    ],
+    "extra": {
+      "github": {
+        "owner": "Xerman09",
+        "repo": "atech-alarm"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

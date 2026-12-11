@@ -1,0 +1,47 @@
+export type ChallengeType = 'MATH' | 'SHAKE' | 'BARCODE' | 'TYPING' | 'NONE';
+
+export type ChallengeDifficulty = 1 | 2 | 3;
+
+export interface Alarm {
+  id: string;
+  label: string;
+  time: string; // HH:mm (24-hour)
+  days: number[]; // 0-6 (Sun-Sat)
+  enabled: boolean;
+  soundUri: string;
+  volume: number; // 0.0 - 1.0
+  snoozeCount: number;
+  maxSnoozes: number;
+  snoozeMinutes: number;
+  challengeType: ChallengeType;
+  challengeDifficulty: ChallengeDifficulty;
+  barcodeTarget?: string;
+  antiShutdownEnabled: boolean;
+  wakeUpCheckEnabled: boolean;
+  wakeUpCheckDelayMinutes: number; // 5-10 minutes
+  isCurrentlyRinging: boolean; // Critical flag for reboot persistence
+}
+
+export interface RingingState {
+  isCurrentlyRinging: boolean;
+  activeAlarmId: string | null;
+  startedAt: number | null;
+}
+
+export const DEFAULT_ALARM_VALUES: Omit<Alarm, 'id'> = {
+  label: 'Wake Up',
+  time: '07:00',
+  days: [1, 2, 3, 4, 5],
+  enabled: true,
+  soundUri: 'default_alarm',
+  volume: 1.0,
+  snoozeCount: 0,
+  maxSnoozes: 2,
+  snoozeMinutes: 5,
+  challengeType: 'MATH',
+  challengeDifficulty: 2,
+  antiShutdownEnabled: true,
+  wakeUpCheckEnabled: true,
+  wakeUpCheckDelayMinutes: 5,
+  isCurrentlyRinging: false,
+};
