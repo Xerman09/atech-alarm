@@ -75,6 +75,9 @@ export default function EditAlarmScreen() {
   const [wakeUpCheckDelayMinutes, setWakeUpCheckDelayMinutes] = useState(
     initial.wakeUpCheckDelayMinutes
   );
+  const [jumpscareEnabled, setJumpscareEnabled] = useState(
+    initial.jumpscareEnabled ?? true
+  );
 
   const adjustHours = (delta: number) => {
     setHours((prev) => (prev + delta + 24) % 24);
@@ -117,6 +120,7 @@ export default function EditAlarmScreen() {
       antiShutdownEnabled,
       wakeUpCheckEnabled,
       wakeUpCheckDelayMinutes,
+      jumpscareEnabled,
       isCurrentlyRinging: false,
     };
 
@@ -403,6 +407,22 @@ export default function EditAlarmScreen() {
               onValueChange={setAntiShutdownEnabled}
               trackColor={{ false: COLORS.border, true: COLORS.successSoft }}
               thumbColor={antiShutdownEnabled ? COLORS.success : COLORS.textMuted}
+            />
+          </View>
+
+          <View style={styles.toggleRow}>
+            <View style={styles.toggleText}>
+              <Text style={styles.toggleTitle}>Surprise Jumpscare</Text>
+              <Text style={styles.toggleDesc}>
+                Occasionally (~35% chance) flashes a full-screen jumpscare
+                mid-mission to jolt you awake.
+              </Text>
+            </View>
+            <Switch
+              value={jumpscareEnabled}
+              onValueChange={setJumpscareEnabled}
+              trackColor={{ false: COLORS.border, true: COLORS.dangerSoft }}
+              thumbColor={jumpscareEnabled ? COLORS.danger : COLORS.textMuted}
             />
           </View>
 

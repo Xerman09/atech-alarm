@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { BarcodeChallenge } from '@/components/challenges/BarcodeChallenge';
+import { JumpscareOverlay } from '@/components/challenges/JumpscareOverlay';
 import { MathChallenge } from '@/components/challenges/MathChallenge';
 import { ShakeChallenge } from '@/components/challenges/ShakeChallenge';
 import { TypingChallenge } from '@/components/challenges/TypingChallenge';
@@ -14,10 +15,14 @@ interface ChallengeContainerProps {
   onComplete: () => void;
 }
 
+const JUMPSCARE_PROBABILITY = 0.35; // Only triggers ~35% of the time so it stays unpredictable
+
 export function ChallengeContainer({
   alarm,
   onComplete,
 }: ChallengeContainerProps) {
+  const [jumpscareVisible, setJumpscareVisible] = useState(false);
+
   // Strictly block Android hardware back button while a wake-up challenge is active
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
@@ -26,6 +31,23 @@ export function ChallengeContainer({
     );
     return () => subscription.remove();
   }, []);
+
+  // Randomly trigger a single surprise jumpscare mid-challenge (~35% chance)
+  useEffect(() => {
+    if (alarm.jumpscareEnabled === false || alarm.challengeType === 'NONE') {
+      return;
+    }
+
+    const shouldScare = Math.random() < JUMPSCARE_PROBABILITY;
+    if (!shouldScare) return;
+
+    const delayMs = 4000 + Math.floor(Math.random() * 9000); // 4s - 13s into the mission
+    const timer = setTimeout(() => {
+      setJumpscareVisible(true);
+    }, delayMs);
+
+    return () => clearTimeout(timer);
+  }, [alarm.id, alarm.jumpscareEnabled, alarm.challengeType]);
 
   const meta = CHALLENGE_META[alarm.challengeType];
 
@@ -68,6 +90,11 @@ export function ChallengeContainer({
           />
         ) : null}
       </View>
+
+      <JumpscareOverlay
+        visible={jumpscareVisible}
+        onFinish={() => setJumpscareVisible(false)}
+      />
     </View>
   );
 }

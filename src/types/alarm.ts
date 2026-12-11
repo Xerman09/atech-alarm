@@ -19,6 +19,7 @@ export interface Alarm {
   antiShutdownEnabled: boolean;
   wakeUpCheckEnabled: boolean;
   wakeUpCheckDelayMinutes: number; // 5-10 minutes
+  jumpscareEnabled?: boolean; // Randomly triggers (~35% chance) mid-challenge
   isCurrentlyRinging: boolean; // Critical flag for reboot persistence
 }
 
@@ -43,5 +44,6 @@ export const DEFAULT_ALARM_VALUES: Omit<Alarm, 'id'> = {
   antiShutdownEnabled: true,
   wakeUpCheckEnabled: true,
   wakeUpCheckDelayMinutes: 5,
+  jumpscareEnabled: true,
   isCurrentlyRinging: false,
 };
