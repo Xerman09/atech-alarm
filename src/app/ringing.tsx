@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { ChallengeContainer } from '@/components/challenges/ChallengeContainer';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { alarmService } from '@/services/alarmService';
 import { alarmStorage } from '@/services/storage';
@@ -12,6 +22,7 @@ export default function RingingScreen() {
   const router = useRouter();
   const { alarmId } = useLocalSearchParams<{ alarmId?: string }>();
   const [now, setNow] = useState(() => new Date());
+  const [challengeStarted, setChallengeStarted] = useState(false);
 
   const alarm = useMemo(() => {
     const targetId = alarmId || alarmStorage.getRingingState().activeAlarmId;
@@ -47,71 +58,107 @@ export default function RingingScreen() {
     router.replace('/');
   };
 
-  const handleDismiss = async () => {
+  const handleChallengeComplete = async () => {
     await alarmService.stopActiveAlarm(alarm);
     router.replace('/');
+  };
+
+  const handleDismissPress = async () => {
+    if (alarm && alarm.challengeType !== 'NONE') {
+      setChallengeStarted(true);
+      return;
+    }
+    await handleChallengeComplete();
   };
 
   const challengeMeta = alarm ? CHALLENGE_META[alarm.challengeType] : CHALLENGE_META.NONE;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.topBadges}>
-        {alarm?.antiShutdownEnabled ? (
-          <View style={styles.guardBadge}>
-            <Ionicons name="shield-checkmark" size={16} color={COLORS.success} />
-            <Text style={styles.guardText}>ANTI-SHUTDOWN & VOLUME LOCK ACTIVE</Text>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.clockSection}>
-        <Text style={styles.ringingTag}>ALARM RINGING</Text>
-        <View style={styles.clockRow}>
-          <Text style={styles.clockDigits}>
-            {displayHour}:{minutes}
-          </Text>
-          <Text style={styles.clockPeriod}>{period}</Text>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.topBadges}>
+          {alarm?.antiShutdownEnabled ? (
+            <View style={styles.guardBadge}>
+              <Ionicons name="shield-checkmark" size={16} color={COLORS.success} />
+              <Text style={styles.guardText}>ANTI-SHUTDOWN & VOLUME LOCK ACTIVE</Text>
+            </View>
+          ) : null}
         </View>
-        <Text style={styles.alarmLabel}>{alarm?.label ?? 'Wake Up'}</Text>
-      </View>
 
-      <View style={styles.actionsSection}>
-        <Pressable
-          style={[styles.snoozeBtn, !canSnooze && styles.snoozeBtnDisabled]}
-          onPress={handleSnooze}
-          disabled={!canSnooze}
-        >
-          <Ionicons
-            name="bed-outline"
-            size={22}
-            color={canSnooze ? COLORS.textPrimary : COLORS.textMuted}
-          />
-          <Text
-            style={[
-              styles.snoozeBtnText,
-              !canSnooze && styles.snoozeBtnTextDisabled,
-            ]}
+        {challengeStarted && alarm ? (
+          <ScrollView
+            contentContainerStyle={styles.challengeScroll}
+            keyboardShouldPersistTaps="handled"
           >
-            {canSnooze
-              ? `Snooze ${alarm?.snoozeMinutes ?? 5}m (${remainingSnoozes} left)`
-              : 'No Snoozes Remaining'}
-          </Text>
-        </Pressable>
+            <ChallengeContainer
+              alarm={alarm}
+              onComplete={() => {
+                void handleChallengeComplete();
+              }}
+            />
+          </ScrollView>
+        ) : (
+          <>
+            <View style={styles.clockSection}>
+              <Text style={styles.ringingTag}>ALARM RINGING</Text>
+              <View style={styles.clockRow}>
+                <Text style={styles.clockDigits}>
+                  {displayHour}:{minutes}
+                </Text>
+                <Text style={styles.clockPeriod}>{period}</Text>
+              </View>
+              <Text style={styles.alarmLabel}>{alarm?.label ?? 'Wake Up'}</Text>
+            </View>
 
-        <Pressable style={styles.dismissBtn} onPress={handleDismiss}>
-          <Ionicons
-            name={challengeMeta.icon as keyof typeof Ionicons.glyphMap}
-            size={26}
-            color={COLORS.white}
-          />
-          <Text style={styles.dismissBtnText}>
-            {alarm && alarm.challengeType !== 'NONE'
-              ? `Start ${challengeMeta.shortLabel} Mission`
-              : 'Dismiss Alarm'}
-          </Text>
-        </Pressable>
-      </View>
+            <View style={styles.actionsSection}>
+              <Pressable
+                style={[styles.snoozeBtn, !canSnooze && styles.snoozeBtnDisabled]}
+                onPress={() => {
+                  void handleSnooze();
+                }}
+                disabled={!canSnooze}
+              >
+                <Ionicons
+                  name="bed-outline"
+                  size={22}
+                  color={canSnooze ? COLORS.textPrimary : COLORS.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.snoozeBtnText,
+                    !canSnooze && styles.snoozeBtnTextDisabled,
+                  ]}
+                >
+                  {canSnooze
+                    ? `Snooze ${alarm?.snoozeMinutes ?? 5}m (${remainingSnoozes} left)`
+                    : 'No Snoozes Remaining'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.dismissBtn}
+                onPress={() => {
+                  void handleDismissPress();
+                }}
+              >
+                <Ionicons
+                  name={challengeMeta.icon as keyof typeof Ionicons.glyphMap}
+                  size={26}
+                  color={COLORS.white}
+                />
+                <Text style={styles.dismissBtnText}>
+                  {alarm && alarm.challengeType !== 'NONE'
+                    ? `Start ${challengeMeta.shortLabel} Mission`
+                    : 'Dismiss Alarm'}
+                </Text>
+              </Pressable>
+            </View>
+          </>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -120,8 +167,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-    justifyContent: 'space-between',
     padding: SPACING.lg,
+  },
+  flex: {
+    flex: 1,
+    justifyContent: 'space-between',
   },
   topBadges: {
     alignItems: 'center',
@@ -143,6 +193,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
+  },
+  challengeScroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: SPACING.md,
   },
   clockSection: {
     alignItems: 'center',

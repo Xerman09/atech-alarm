@@ -40,6 +40,12 @@
           "imageWidth": 76
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Atech Alarm to access the camera to scan wake-up barcodes and QR codes."
+        }
+      ],
       "./plugins/withReleaseSigning",
       "./plugins/withAlarmEngine"
     ],

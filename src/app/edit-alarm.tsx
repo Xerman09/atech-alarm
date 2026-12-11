@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
@@ -61,6 +63,8 @@ export default function EditAlarmScreen() {
   const [challengeDifficulty, setChallengeDifficulty] =
     useState<ChallengeDifficulty>(initial.challengeDifficulty);
   const [barcodeTarget, setBarcodeTarget] = useState(initial.barcodeTarget ?? '');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [maxSnoozes, setMaxSnoozes] = useState(initial.maxSnoozes);
   const [antiShutdownEnabled, setAntiShutdownEnabled] = useState(
     initial.antiShutdownEnabled
@@ -339,6 +343,19 @@ export default function EditAlarmScreen() {
                 placeholder="Enter barcode digits or QR text"
                 placeholderTextColor={COLORS.textMuted}
               />
+              <Pressable
+                style={styles.scanBtn}
+                onPress={async () => {
+                  if (!cameraPermission?.granted) {
+                    const res = await requestCameraPermission();
+                    if (!res.granted) return;
+                  }
+                  setScannerOpen(true);
+                }}
+              >
+                <Ionicons name="scan-outline" size={18} color={COLORS.accent} />
+                <Text style={styles.scanBtnText}>Scan Barcode with Camera</Text>
+              </Pressable>
             </View>
           ) : null}
         </View>
@@ -441,6 +458,42 @@ export default function EditAlarmScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
+
+      <Modal
+        visible={scannerOpen}
+        animationType="slide"
+        onRequestClose={() => setScannerOpen(false)}
+      >
+        <View style={styles.scannerModal}>
+          <CameraView
+            style={styles.scannerCamera}
+            facing="back"
+            barcodeScannerSettings={{
+              barcodeTypes: [
+                'qr',
+                'ean13',
+                'ean8',
+                'upc_a',
+                'upc_e',
+                'code128',
+                'code39',
+              ],
+            }}
+            onBarcodeScanned={(result) => {
+              if (result.data) {
+                setBarcodeTarget(result.data.trim());
+                setScannerOpen(false);
+              }
+            }}
+          />
+          <Pressable
+            style={styles.scannerCloseBtn}
+            onPress={() => setScannerOpen(false)}
+          >
+            <Text style={styles.scannerCloseText}>Cancel Scan</Text>
+          </Pressable>
+        </View>
+      </Modal>
     </>
   );
 }
@@ -704,6 +757,39 @@ const styles = StyleSheet.create({
   deleteBtnText: {
     color: COLORS.danger,
     fontSize: 15,
+    fontWeight: '800',
+  },
+  scanBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.accentSoft,
+    borderWidth: 1,
+    borderColor: COLORS.accent,
+  },
+  scanBtnText: {
+    color: COLORS.accent,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  scannerModal: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  scannerCamera: {
+    flex: 1,
+  },
+  scannerCloseBtn: {
+    padding: SPACING.lg,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+  },
+  scannerCloseText: {
+    color: COLORS.textPrimary,
+    fontSize: 16,
     fontWeight: '800',
   },
 });
