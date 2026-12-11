@@ -40,7 +40,8 @@
           "imageWidth": 76
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withAlarmEngine"
     ],
     "extra": {
       "github": {

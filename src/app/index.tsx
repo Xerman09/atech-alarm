@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { useAlarms } from '@/hooks/useAlarms';
+import { alarmService } from '@/services/alarmService';
 import { getAppVersionInfo } from '@/services/appInfo';
 import type { Alarm } from '@/types/alarm';
 import {
@@ -24,7 +25,7 @@ import {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { alarms, toggleAlarm, setRingingState } = useAlarms();
+  const { alarms } = useAlarms();
   const [now, setNow] = useState(() => new Date());
   const appInfo = useMemo(() => getAppVersionInfo(), []);
 
@@ -35,8 +36,8 @@ export default function HomeScreen() {
 
   const nextAlarm = useMemo(() => getNextActiveAlarm(alarms, now), [alarms, now]);
 
-  const handleTestRing = (alarm: Alarm) => {
-    setRingingState(true, alarm.id);
+  const handleTestRing = async (alarm: Alarm) => {
+    await alarmService.triggerAlarmNow(alarm);
     router.push({ pathname: '/ringing', params: { alarmId: alarm.id } });
   };
 
@@ -65,7 +66,7 @@ export default function HomeScreen() {
           <Switch
             value={item.enabled}
             onValueChange={(value) => {
-              toggleAlarm(item.id, value);
+              void alarmService.toggleAlarm(item.id, value);
             }}
             trackColor={{ false: COLORS.border, true: COLORS.accentSoft }}
             thumbColor={item.enabled ? COLORS.accent : COLORS.textMuted}

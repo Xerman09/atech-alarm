@@ -12,6 +12,7 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
+import { alarmService } from '@/services/alarmService';
 import { alarmStorage } from '@/services/storage';
 import {
   DEFAULT_ALARM_VALUES,
@@ -87,7 +88,7 @@ export default function EditAlarmScreen() {
     );
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (challengeType === 'BARCODE' && !barcodeTarget.trim()) {
       Alert.alert(
         'Barcode Target Required',
@@ -115,7 +116,7 @@ export default function EditAlarmScreen() {
       isCurrentlyRinging: false,
     };
 
-    alarmStorage.upsertAlarm(alarm);
+    await alarmService.saveAndScheduleAlarm(alarm);
     router.back();
   };
 
@@ -127,7 +128,7 @@ export default function EditAlarmScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          alarmStorage.deleteAlarm(existingAlarm.id);
+          void alarmService.deleteAlarm(existingAlarm.id);
           router.back();
         },
       },

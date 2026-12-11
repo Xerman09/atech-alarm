@@ -1,16 +1,29 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { UpdateModal } from '@/components/UpdateModal';
 import { COLORS } from '@/constants/theme';
 import { useAlarms } from '@/hooks/useAlarms';
 import { useGitHubUpdater } from '@/hooks/useGitHubUpdater';
+import { alarmService } from '@/services/alarmService';
 
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const { ringingState } = useAlarms();
   const updater = useGitHubUpdater();
+
+  // Sync native ForegroundService ringing flag on mount & foreground resume
+  useEffect(() => {
+    void alarmService.syncNativeRingingState();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void alarmService.syncNativeRingingState();
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   // If an alarm is actively ringing (e.g. after reboot or notification launch),
   // immediately take over with the ringing screen.

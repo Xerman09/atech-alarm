@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
+import { alarmService } from '@/services/alarmService';
 import { alarmStorage } from '@/services/storage';
 import { CHALLENGE_META } from '@/utils/alarmTime';
 
@@ -39,17 +40,15 @@ export default function RingingScreen() {
   const minutes = String(now.getMinutes()).padStart(2, '0');
   const period = hours >= 12 ? 'PM' : 'AM';
 
-  const handleSnooze = () => {
+  const handleSnooze = async () => {
     if (!canSnooze || !alarm) return;
-    const nextCount = snoozeCount + 1;
-    setSnoozeCount(nextCount);
-    alarmStorage.upsertAlarm({ ...alarm, snoozeCount: nextCount });
-    alarmStorage.setRingingState(false, null);
+    setSnoozeCount((prev) => prev + 1);
+    await alarmService.snoozeActiveAlarm(alarm);
     router.replace('/');
   };
 
-  const handleDismiss = () => {
-    alarmStorage.setRingingState(false, null);
+  const handleDismiss = async () => {
+    await alarmService.stopActiveAlarm(alarm);
     router.replace('/');
   };
 

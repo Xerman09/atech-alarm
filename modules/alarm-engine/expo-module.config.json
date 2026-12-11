@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AlarmEngineModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.alarmengine.AlarmEngineModule"]
+  }
+}
