@@ -25,7 +25,7 @@ public class AlarmEngineModule: Module {
       let content = UNMutableNotificationContent()
       content.title = label
       content.body = "Open Atech Alarm and complete your mission to stop ringing."
-      content.sound = UNNotificationSound.defaultCritical
+      content.sound = UNNotificationSound.defaultCriticalSound(withAudioVolume: 1.0)
       if #available(iOS 15.0, *) {
         content.interruptionLevel = .timeSensitive
       }
@@ -67,7 +67,7 @@ public class AlarmEngineModule: Module {
       let content = UNMutableNotificationContent()
       content.title = "\(label) (Snoozed)"
       content.body = "Time to wake up!"
-      content.sound = UNNotificationSound.defaultCritical
+      content.sound = UNNotificationSound.defaultCriticalSound(withAudioVolume: 1.0)
       if #available(iOS 15.0, *) {
         content.interruptionLevel = .timeSensitive
       }
@@ -92,7 +92,7 @@ public class AlarmEngineModule: Module {
       let content = UNMutableNotificationContent()
       content.title = "Are you awake?"
       content.body = "Tap to confirm you are awake for \"\(label)\"."
-      content.sound = UNNotificationSound.defaultCritical
+      content.sound = UNNotificationSound.defaultCriticalSound(withAudioVolume: 1.0)
       if #available(iOS 15.0, *) {
         content.interruptionLevel = .timeSensitive
       }

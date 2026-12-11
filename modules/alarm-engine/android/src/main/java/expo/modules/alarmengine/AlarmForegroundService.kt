@@ -15,7 +15,9 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -36,10 +38,19 @@ class AlarmForegroundService : Service() {
   private var vibrator: Vibrator? = null
   private var volumeLockReceiverRegistered = false
   private var antiShutdownEnabled = true
+  private val volumeWatchdogHandler = Handler(Looper.getMainLooper())
+  private val volumeWatchdogRunnable = object : Runnable {
+    override fun run() {
+      if (AlarmStateStore.isCurrentlyRinging(this@AlarmForegroundService)) {
+        forceMaxAlarmVolume()
+        volumeWatchdogHandler.postDelayed(this, 500L)
+      }
+    }
+  }
 
   private val volumeLockReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-      if (antiShutdownEnabled && AlarmStateStore.isCurrentlyRinging(context)) {
+      if (AlarmStateStore.isCurrentlyRinging(context)) {
         forceMaxAlarmVolume()
       }
     }
@@ -156,26 +167,39 @@ class AlarmForegroundService : Service() {
 
   private fun forceMaxAlarmVolume() {
     val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+      audioManager.isStreamMute(AudioManager.STREAM_ALARM)
+    ) {
+      audioManager.adjustStreamVolume(
+        AudioManager.STREAM_ALARM,
+        AudioManager.ADJUST_UNMUTE,
+        0
+      )
+    }
     val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
+    if (audioManager.getStreamVolume(AudioManager.STREAM_ALARM) < maxVolume) {
+      audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
+    }
   }
 
   private fun registerVolumeLock() {
-    if (volumeLockReceiverRegistered) return
-    val filter = IntentFilter(VOLUME_CHANGED_ACTION)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      registerReceiver(volumeLockReceiver, filter, Context.RECEIVER_EXPORTED)
-    } else {
-      registerReceiver(volumeLockReceiver, filter)
+    if (!volumeLockReceiverRegistered) {
+      val filter = IntentFilter(VOLUME_CHANGED_ACTION)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        registerReceiver(volumeLockReceiver, filter, Context.RECEIVER_EXPORTED)
+      } else {
+        registerReceiver(volumeLockReceiver, filter)
+      }
+      volumeLockReceiverRegistered = true
     }
-    volumeLockReceiverRegistered = true
+    volumeWatchdogHandler.removeCallbacks(volumeWatchdogRunnable)
+    volumeWatchdogHandler.post(volumeWatchdogRunnable)
   }
 
   private fun startAlarmAudio() {
     stopMediaPlayer()
-    if (antiShutdownEnabled) {
-      forceMaxAlarmVolume()
-    }
+    // Always force maximum alarm volume even if the user lowered or muted it
+    forceMaxAlarmVolume()
 
     val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
       ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -190,6 +214,7 @@ class AlarmForegroundService : Service() {
             .build()
         )
         setDataSource(this@AlarmForegroundService, alarmUri)
+        setVolume(1.0f, 1.0f)
         isLooping = true
         prepare()
         start()
@@ -243,6 +268,7 @@ class AlarmForegroundService : Service() {
 
   private fun stopAlarmPlayback() {
     AlarmStateStore.setRingingState(this, false, null, null, false)
+    volumeWatchdogHandler.removeCallbacks(volumeWatchdogRunnable)
     stopMediaPlayer()
     vibrator?.cancel()
     if (volumeLockReceiverRegistered) {
