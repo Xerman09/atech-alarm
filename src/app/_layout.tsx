@@ -57,6 +57,12 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="onboarding"
+          options={{
+            title: 'Permissions & Protections',
+          }}
+        />
+        <Stack.Screen
           name="ringing"
           options={{
             headerShown: false,

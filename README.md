@@ -1,56 +1,46 @@
-# Welcome to your Expo app 👋
+# Atech Alarm — Anti-Shutdown Challenge Alarm App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A React Native (**Expo CNG / Development Build**) alarm clock designed to prevent oversleeping by gating dismissal behind wake-up missions and Android/iOS anti-cheat protections, with automated signed APK builds and in-app updates via GitHub Releases.
 
-## Get started
+## Core Features
 
-1. Install dependencies
+- **Wake-Up Missions:** Math Equations, Shake Mission (accelerometer vector magnitude), Barcode/QR Scan (with 100-character emergency typing fallback), and Typing Challenge (copy/paste disabled).
+- **Native Alarm Engine (`modules/alarm-engine/`):**
+  - Android: `AlarmManager.setAlarmClock()`, `ForegroundService` (`mediaPlayback`), `AudioManager.STREAM_ALARM` playback over Silent/DND, lock-screen `FullScreenIntent`, hardware Volume Lock, and 5–10 minute Wake-Up Check fallback.
+  - iOS: Background `AVAudioSession` playback, Critical/Time-Sensitive alerts, and `FamilyControls` / `ManagedSettings` app-removal guard.
+- **Anti-Shutdown & Reboot Persistence:**
+  - `AlarmAccessibilityService` dismisses the Android power menu while an alarm is actively ringing.
+  - `AlarmDeviceAdminReceiver` blocks uninstalling while protection is active.
+  - `BootReceiver` (`BOOT_COMPLETED` + `LOCKED_BOOT_COMPLETED`) reschedules alarms and resumes ringing immediately after a forced hardware reboot.
+- **Self-Hosted In-App Updates:** Checks GitHub Releases on launch (skipped while an alarm is ringing), compares semver tags, downloads the signed `.apk` with progress tracking, and launches Android's package installer.
 
-   ```bash
-   npm install
-   ```
+## Local Development Build
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Because this app includes custom Kotlin/Swift native modules and Accessibility/Device Admin services, use a **Development Build** (not Expo Go):
 
 ```bash
-npm run reset-project
+npm install
+npx expo prebuild --platform android --clean
+npx expo run:android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Automated Signed APK Releases (GitHub Actions)
 
-### Other setup steps
+Add the following Repository Secrets in GitHub (`Settings → Secrets and variables → Actions`):
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Secret | Description |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded release `.keystore` file (`base64 -w 0 release.keystore`) |
+| `KEY_ALIAS` | Key alias inside the keystore |
+| `STORE_PASSWORD` | Keystore password |
+| `KEY_PASSWORD` | Key password |
 
-## Learn more
+To publish a new release and trigger the in-app update popup for existing users:
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+1. Bump `expo.version` and `expo.android.versionCode` in `app.json`.
+2. Commit and push a version tag:
+   ```bash
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+   Include `[FORCE]` in the GitHub Release notes to hide the **Later** button in the in-app update modal.

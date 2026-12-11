@@ -117,6 +117,14 @@ export default function HomeScreen() {
           <Text style={styles.brand}>ATECH ALARM</Text>
           <Text style={styles.versionText}>v{appInfo.version}</Text>
         </View>
+        <Pressable
+          style={styles.shieldHeaderBtn}
+          onPress={() => router.push('/onboarding')}
+          accessibilityLabel="Permissions and protections setup"
+        >
+          <Ionicons name="shield-checkmark-outline" size={18} color={COLORS.accent} />
+          <Text style={styles.shieldHeaderText}>Guards</Text>
+        </Pressable>
       </View>
 
       <View style={styles.countdownCard}>
@@ -206,6 +214,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textMuted,
     marginTop: 2,
+  },
+  shieldHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  shieldHeaderText: {
+    color: COLORS.textPrimary,
+    fontSize: 13,
+    fontWeight: '800',
   },
   countdownCard: {
     flexDirection: 'row',
