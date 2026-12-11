@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="accessibility_service_description">Atech Alarm uses this service strictly while an alarm is actively ringing to dismiss the system power-off menu and prevent bypassing your wake-up mission.</string>
+  <string name="device_admin_description">Prevents uninstalling Atech Alarm while anti-cheat alarm protection is enabled.</string>
+</resources>

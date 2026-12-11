@@ -1,6 +1,13 @@
 package expo.modules.alarmengine
 
+import android.app.AlarmManager
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -124,5 +131,88 @@ class AlarmEngineModule : Module() {
       AlarmScheduler.cancelWakeUpCheck(context, alarmId)
       true
     }
+
+    AsyncFunction("getProtectionStatus") {
+      val context = appContext.reactContext ?: return@AsyncFunction mapOf(
+        "canScheduleExactAlarms" to false,
+        "canDrawOverlays" to false,
+        "isIgnoringBatteryOptimizations" to false,
+        "canRequestPackageInstalls" to false,
+        "isAccessibilityEnabled" to false,
+        "isDeviceAdminActive" to false
+      )
+
+      val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+      val canScheduleExactAlarms =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          alarmManager.canScheduleExactAlarms()
+        } else {
+          true
+        }
+
+      val canDrawOverlays =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+          Settings.canDrawOverlays(context)
+        } else {
+          true
+        }
+
+      val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+      val isIgnoringBatteryOptimizations =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+          powerManager.isIgnoringBatteryOptimizations(context.packageName)
+        } else {
+          true
+        }
+
+      val canRequestPackageInstalls =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          context.packageManager.canRequestPackageInstalls()
+        } else {
+          true
+        }
+
+      val isAccessibilityEnabled = checkAccessibilityServiceEnabled(context)
+
+      val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+      val adminComponent = ComponentName(context, AlarmDeviceAdminReceiver::class.java)
+      val isDeviceAdminActive = dpm.isAdminActive(adminComponent)
+
+      mapOf(
+        "canScheduleExactAlarms" to canScheduleExactAlarms,
+        "canDrawOverlays" to canDrawOverlays,
+        "isIgnoringBatteryOptimizations" to isIgnoringBatteryOptimizations,
+        "canRequestPackageInstalls" to canRequestPackageInstalls,
+        "isAccessibilityEnabled" to isAccessibilityEnabled,
+        "isDeviceAdminActive" to isDeviceAdminActive
+      )
+    }
+
+    AsyncFunction("requestDeviceAdmin") {
+      val activity = appContext.currentActivity ?: return@AsyncFunction false
+      val adminComponent = ComponentName(activity, AlarmDeviceAdminReceiver::class.java)
+      val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+        putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
+        putExtra(
+          DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+          "Enable Uninstall Guard so Atech Alarm cannot be deleted while an alarm is armed."
+        )
+      }
+      activity.startActivity(intent)
+      true
+    }
+
+    AsyncFunction("setIosAppRemovalBlocked") { _: Boolean ->
+      false
+    }
+  }
+
+  private fun checkAccessibilityServiceEnabled(context: Context): Boolean {
+    val expected = ComponentName(context, AlarmAccessibilityService::class.java).flattenToString()
+    val enabledServices = Settings.Secure.getString(
+      context.contentResolver,
+      Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+    ) ?: return false
+    return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
   }
 }

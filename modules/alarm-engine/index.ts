@@ -19,6 +19,15 @@ export interface NativeRingingState {
   activeAlarmLabel: string | null;
 }
 
+export interface ProtectionStatus {
+  canScheduleExactAlarms: boolean;
+  canDrawOverlays: boolean;
+  isIgnoringBatteryOptimizations: boolean;
+  canRequestPackageInstalls: boolean;
+  isAccessibilityEnabled: boolean;
+  isDeviceAdminActive: boolean;
+}
+
 export interface NativeAlarmEngineInterface {
   scheduleAlarm(payload: NativeAlarmPayload): Promise<boolean>;
   cancelAlarm(alarmId: string): Promise<boolean>;
@@ -28,6 +37,9 @@ export interface NativeAlarmEngineInterface {
   getNativeRingingState(): Promise<NativeRingingState>;
   scheduleWakeUpCheck(alarmId: string, label: string, delayMinutes: number): Promise<boolean>;
   cancelWakeUpCheck(alarmId: string): Promise<boolean>;
+  getProtectionStatus(): Promise<ProtectionStatus>;
+  requestDeviceAdmin(): Promise<boolean>;
+  setIosAppRemovalBlocked(blocked: boolean): Promise<boolean>;
 }
 
 const NativeAlarmEngine =
@@ -71,5 +83,26 @@ export const AlarmEngine: NativeAlarmEngineInterface = {
   async cancelWakeUpCheck(alarmId) {
     if (!NativeAlarmEngine) return false;
     return NativeAlarmEngine.cancelWakeUpCheck(alarmId);
+  },
+  async getProtectionStatus() {
+    if (!NativeAlarmEngine) {
+      return {
+        canScheduleExactAlarms: false,
+        canDrawOverlays: false,
+        isIgnoringBatteryOptimizations: false,
+        canRequestPackageInstalls: false,
+        isAccessibilityEnabled: false,
+        isDeviceAdminActive: false,
+      };
+    }
+    return NativeAlarmEngine.getProtectionStatus();
+  },
+  async requestDeviceAdmin() {
+    if (!NativeAlarmEngine) return false;
+    return NativeAlarmEngine.requestDeviceAdmin();
+  },
+  async setIosAppRemovalBlocked(blocked) {
+    if (!NativeAlarmEngine) return false;
+    return NativeAlarmEngine.setIosAppRemovalBlocked(blocked);
   },
 };

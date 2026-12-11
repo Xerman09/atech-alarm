@@ -109,6 +109,25 @@ public class AlarmEngineModule: Module {
       UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["wakeup_\(alarmId)"])
       return true
     }
+
+    AsyncFunction("getProtectionStatus") { () -> [String: Bool] in
+      return [
+        "canScheduleExactAlarms": true,
+        "canDrawOverlays": true,
+        "isIgnoringBatteryOptimizations": true,
+        "canRequestPackageInstalls": true,
+        "isAccessibilityEnabled": false,
+        "isDeviceAdminActive": false
+      ]
+    }
+
+    AsyncFunction("requestDeviceAdmin") { () -> Bool in
+      return false
+    }
+
+    AsyncFunction("setIosAppRemovalBlocked") { (blocked: Bool) async -> Bool in
+      return await ScreenTimeGuard.shared.setAppRemovalBlocked(blocked)
+    }
   }
 
   private func startBackgroundAlarmAudio() {
