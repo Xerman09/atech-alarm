@@ -30,11 +30,18 @@ import {
   parseTime,
 } from '@/utils/alarmTime';
 
-const CHALLENGE_TYPES: ChallengeType[] = ['MATH', 'SHAKE', 'BARCODE', 'TYPING', 'NONE'];
+const CHALLENGE_TYPES: ChallengeType[] = [
+  'MATH',
+  'SHAKE',
+  'BARCODE',
+  'TYPING',
+  'NONE',
+];
+
 const DIFFICULTIES: { level: ChallengeDifficulty; label: string }[] = [
-  { level: 1, label: 'Easy' },
-  { level: 2, label: 'Medium' },
-  { level: 3, label: 'Brutal' },
+  { level: 1, label: 'I · Easy' },
+  { level: 2, label: 'II · Med' },
+  { level: 3, label: 'III · Brutal' },
 ];
 
 export default function EditAlarmScreen() {
@@ -130,7 +137,7 @@ export default function EditAlarmScreen() {
 
   const handleDelete = () => {
     if (!existingAlarm) return;
-    Alert.alert('Delete Alarm', 'Are you sure you want to remove this alarm?', [
+    Alert.alert('Delete Alarm', 'Remove this alarm permanently?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -144,16 +151,26 @@ export default function EditAlarmScreen() {
   };
 
   const displayHour12 = hours % 12 === 0 ? 12 : hours % 12;
-  const period = hours >= 12 ? 'PM' : 'AM';
+  const isPM = hours >= 12;
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: existingAlarm ? 'Edit Alarm' : 'New Alarm',
+          title: existingAlarm ? 'EDIT ALARM' : 'NEW ALARM',
+          headerTitleStyle: {
+            fontSize: 13,
+            fontWeight: '800',
+            color: COLORS.textPrimary,
+          },
           headerRight: () => (
-            <Pressable onPress={handleSave} style={styles.headerSaveBtn}>
-              <Text style={styles.headerSaveText}>Save</Text>
+            <Pressable
+              onPress={() => {
+                void handleSave();
+              }}
+              style={styles.headerSaveBtn}
+            >
+              <Text style={styles.headerSaveText}>SAVE</Text>
             </Pressable>
           ),
         }}
@@ -164,61 +181,123 @@ export default function EditAlarmScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* High-Contrast Touch Time Picker */}
-        <View style={styles.timePickerCard}>
-          <View style={styles.timeColumn}>
-            <Pressable style={styles.stepBtn} onPress={() => adjustHours(1)}>
-              <Ionicons name="chevron-up" size={28} color={COLORS.textPrimary} />
+        {/* Precision Time Setter Stage */}
+        <View style={styles.dialStage}>
+          <View style={styles.dialColumn}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.rockerBtn,
+                pressed && styles.rockerPressed,
+              ]}
+              onPress={() => adjustHours(1)}
+            >
+              <Ionicons name="add" size={22} color={COLORS.textSecondary} />
             </Pressable>
-            <Text style={styles.pickerDigit}>
+            <Text style={styles.dialDigits}>
               {String(displayHour12).padStart(2, '0')}
             </Text>
-            <Pressable style={styles.stepBtn} onPress={() => adjustHours(-1)}>
-              <Ionicons name="chevron-down" size={28} color={COLORS.textPrimary} />
+            <Pressable
+              style={({ pressed }) => [
+                styles.rockerBtn,
+                pressed && styles.rockerPressed,
+              ]}
+              onPress={() => adjustHours(-1)}
+            >
+              <Ionicons name="remove" size={22} color={COLORS.textSecondary} />
             </Pressable>
           </View>
 
-          <Text style={styles.pickerColon}>:</Text>
+          <Text style={styles.dialColon}>:</Text>
 
-          <View style={styles.timeColumn}>
-            <Pressable style={styles.stepBtn} onPress={() => adjustMinutes(1)}>
-              <Ionicons name="chevron-up" size={28} color={COLORS.textPrimary} />
+          <View style={styles.dialColumn}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.rockerBtn,
+                pressed && styles.rockerPressed,
+              ]}
+              onPress={() => adjustMinutes(1)}
+              onLongPress={() => adjustMinutes(10)}
+            >
+              <Ionicons name="add" size={22} color={COLORS.textSecondary} />
             </Pressable>
-            <Text style={styles.pickerDigit}>
+            <Text style={styles.dialDigits}>
               {String(minutes).padStart(2, '0')}
             </Text>
-            <Pressable style={styles.stepBtn} onPress={() => adjustMinutes(-1)}>
-              <Ionicons name="chevron-down" size={28} color={COLORS.textPrimary} />
+            <Pressable
+              style={({ pressed }) => [
+                styles.rockerBtn,
+                pressed && styles.rockerPressed,
+              ]}
+              onPress={() => adjustMinutes(-1)}
+              onLongPress={() => adjustMinutes(-10)}
+            >
+              <Ionicons name="remove" size={22} color={COLORS.textSecondary} />
             </Pressable>
           </View>
 
-          <Pressable
-            style={styles.periodToggle}
-            onPress={() => adjustHours(12)}
-          >
-            <Text style={styles.periodToggleText}>{period}</Text>
-          </Pressable>
+          <View style={styles.periodStack}>
+            <Pressable
+              style={[styles.periodBtn, !isPM && styles.periodBtnActive]}
+              onPress={() => {
+                if (isPM) adjustHours(-12);
+              }}
+            >
+              <Text
+                style={[styles.periodText, !isPM && styles.periodTextActive]}
+              >
+                AM
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.periodBtn, isPM && styles.periodBtnActive]}
+              onPress={() => {
+                if (!isPM) adjustHours(12);
+              }}
+            >
+              <Text
+                style={[styles.periodText, isPM && styles.periodTextActive]}
+              >
+                PM
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
-        {/* Repeat Days */}
+        {/* Repeat Days Matrix */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Repeat Days</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionKicker}>SCHEDULE</Text>
+            <View style={styles.presetRow}>
+              <Pressable onPress={() => setDays([1, 2, 3, 4, 5])}>
+                <Text style={styles.presetLink}>Weekdays</Text>
+              </Pressable>
+              <Text style={styles.presetSep}>·</Text>
+              <Pressable onPress={() => setDays([0, 1, 2, 3, 4, 5, 6])}>
+                <Text style={styles.presetLink}>Daily</Text>
+              </Pressable>
+              <Text style={styles.presetSep}>·</Text>
+              <Pressable onPress={() => setDays([])}>
+                <Text style={styles.presetLink}>Once</Text>
+              </Pressable>
+            </View>
+          </View>
+
           <View style={styles.daysRow}>
             {DAY_LABELS.map((dayLabel, index) => {
               const active = days.includes(index);
               return (
                 <Pressable
                   key={dayLabel}
-                  style={[styles.dayChip, active && styles.dayChipActive]}
+                  style={[styles.dayCell, active && styles.dayCellActive]}
                   onPress={() => toggleDay(index)}
                 >
                   <Text
                     style={[
-                      styles.dayChipText,
-                      active && styles.dayChipTextActive,
+                      styles.dayCellText,
+                      active && styles.dayCellTextActive,
                     ]}
                   >
-                    {dayLabel.slice(0, 2)}
+                    {dayLabel.slice(0, 1)}
                   </Text>
                 </Pressable>
               );
@@ -226,54 +305,10 @@ export default function EditAlarmScreen() {
           </View>
         </View>
 
-        {/* Label */}
+        {/* Wake-Up Mission Grid */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Alarm Label</Text>
-          <TextInput
-            style={styles.input}
-            value={label}
-            onChangeText={setLabel}
-            placeholder="e.g. Morning Gym, Work"
-            placeholderTextColor={COLORS.textMuted}
-            maxLength={40}
-          />
-        </View>
-
-        {/* Ringtone */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Alarm Sound</Text>
-          <View style={styles.chipsWrap}>
-            {RINGTONE_OPTIONS.map((option) => {
-              const selected = soundUri === option.id;
-              return (
-                <Pressable
-                  key={option.id}
-                  style={[styles.optionPill, selected && styles.optionPillActive]}
-                  onPress={() => setSoundUri(option.id)}
-                >
-                  <Ionicons
-                    name="volume-high-outline"
-                    size={15}
-                    color={selected ? COLORS.white : COLORS.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.optionPillText,
-                      selected && styles.optionPillTextActive,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Wake-Up Challenge */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Wake-Up Mission</Text>
-          <View style={styles.challengeList}>
+          <Text style={styles.sectionKicker}>WAKE-UP MISSION</Text>
+          <View style={styles.missionGrid}>
             {CHALLENGE_TYPES.map((type) => {
               const meta = CHALLENGE_META[type];
               const selected = challengeType === type;
@@ -281,70 +316,63 @@ export default function EditAlarmScreen() {
                 <Pressable
                   key={type}
                   style={[
-                    styles.challengeCard,
-                    selected && styles.challengeCardActive,
+                    styles.missionTile,
+                    selected && styles.missionTileActive,
                   ]}
                   onPress={() => setChallengeType(type)}
                 >
                   <Ionicons
                     name={meta.icon as keyof typeof Ionicons.glyphMap}
-                    size={22}
-                    color={selected ? COLORS.accent : COLORS.textSecondary}
+                    size={18}
+                    color={selected ? COLORS.accent : COLORS.textMuted}
                   />
-                  <View style={styles.challengeBody}>
-                    <Text style={styles.challengeTitle}>{meta.label}</Text>
-                    <Text style={styles.challengeDesc}>{meta.description}</Text>
-                  </View>
-                  {selected ? (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={22}
-                      color={COLORS.accent}
-                    />
-                  ) : null}
+                  <Text
+                    style={[
+                      styles.missionTileLabel,
+                      selected && styles.missionTileLabelActive,
+                    ]}
+                  >
+                    {meta.shortLabel}
+                  </Text>
                 </Pressable>
               );
             })}
           </View>
 
           {challengeType !== 'NONE' ? (
-            <View style={styles.subCard}>
-              <Text style={styles.subLabel}>Mission Difficulty</Text>
-              <View style={styles.segmentRow}>
-                {DIFFICULTIES.map((diff) => {
-                  const active = challengeDifficulty === diff.level;
-                  return (
-                    <Pressable
-                      key={diff.level}
+            <View style={styles.difficultyBar}>
+              {DIFFICULTIES.map((diff) => {
+                const active = challengeDifficulty === diff.level;
+                return (
+                  <Pressable
+                    key={diff.level}
+                    style={[
+                      styles.diffSegment,
+                      active && styles.diffSegmentActive,
+                    ]}
+                    onPress={() => setChallengeDifficulty(diff.level)}
+                  >
+                    <Text
                       style={[
-                        styles.segmentBtn,
-                        active && styles.segmentBtnActive,
+                        styles.diffText,
+                        active && styles.diffTextActive,
                       ]}
-                      onPress={() => setChallengeDifficulty(diff.level)}
                     >
-                      <Text
-                        style={[
-                          styles.segmentText,
-                          active && styles.segmentTextActive,
-                        ]}
-                      >
-                        {diff.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      {diff.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
           ) : null}
 
           {challengeType === 'BARCODE' ? (
-            <View style={styles.subCard}>
-              <Text style={styles.subLabel}>Registered Barcode / QR Value</Text>
+            <View style={styles.barcodePanel}>
               <TextInput
-                style={styles.input}
+                style={styles.barcodeInput}
                 value={barcodeTarget}
                 onChangeText={setBarcodeTarget}
-                placeholder="Enter barcode digits or QR text"
+                placeholder="Target barcode or QR value"
                 placeholderTextColor={COLORS.textMuted}
               />
               <Pressable
@@ -357,124 +385,196 @@ export default function EditAlarmScreen() {
                   setScannerOpen(true);
                 }}
               >
-                <Ionicons name="scan-outline" size={18} color={COLORS.accent} />
-                <Text style={styles.scanBtnText}>Scan Barcode with Camera</Text>
+                <Ionicons name="scan-outline" size={16} color={COLORS.accent} />
+                <Text style={styles.scanBtnText}>SCAN</Text>
               </Pressable>
             </View>
           ) : null}
         </View>
 
-        {/* Snooze Limit */}
+        {/* Unified Hardware Settings Group */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Max Snoozes</Text>
-          <View style={styles.segmentRow}>
-            {[0, 1, 2, 3].map((count) => {
-              const active = maxSnoozes === count;
-              return (
-                <Pressable
-                  key={count}
-                  style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-                  onPress={() => setMaxSnoozes(count)}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      active && styles.segmentTextActive,
-                    ]}
-                  >
-                    {count === 0 ? 'None' : `${count}x`}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Anti-Cheat Protections */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Anti-Cheat Protections</Text>
-
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleText}>
-              <Text style={styles.toggleTitle}>Anti-Shutdown Protection</Text>
-              <Text style={styles.toggleDesc}>
-                Blocks power menu, locks alarm volume to max, and resumes after
-                forced reboot.
-              </Text>
+          <Text style={styles.sectionKicker}>PARAMETERS</Text>
+          <View style={styles.groupSurface}>
+            <View style={styles.groupRow}>
+              <Text style={styles.rowLabel}>Label</Text>
+              <TextInput
+                style={styles.inlineInput}
+                value={label}
+                onChangeText={setLabel}
+                placeholder="Wake Up"
+                placeholderTextColor={COLORS.textMuted}
+                maxLength={40}
+                textAlign="right"
+              />
             </View>
-            <Switch
-              value={antiShutdownEnabled}
-              onValueChange={setAntiShutdownEnabled}
-              trackColor={{ false: COLORS.border, true: COLORS.successSoft }}
-              thumbColor={antiShutdownEnabled ? COLORS.success : COLORS.textMuted}
-            />
-          </View>
 
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleText}>
-              <Text style={styles.toggleTitle}>Surprise Jumpscare</Text>
-              <Text style={styles.toggleDesc}>
-                Occasionally (~35% chance) flashes a full-screen jumpscare
-                mid-mission to jolt you awake.
-              </Text>
-            </View>
-            <Switch
-              value={jumpscareEnabled}
-              onValueChange={setJumpscareEnabled}
-              trackColor={{ false: COLORS.border, true: COLORS.dangerSoft }}
-              thumbColor={jumpscareEnabled ? COLORS.danger : COLORS.textMuted}
-            />
-          </View>
+            <View style={styles.rowDivider} />
 
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleText}>
-              <Text style={styles.toggleTitle}>Wake-Up Check</Text>
-              <Text style={styles.toggleDesc}>
-                Sends a confirmation check {wakeUpCheckDelayMinutes} min after
-                dismissal; restarts alarm if ignored for 60s.
-              </Text>
-            </View>
-            <Switch
-              value={wakeUpCheckEnabled}
-              onValueChange={setWakeUpCheckEnabled}
-              trackColor={{ false: COLORS.border, true: COLORS.accentSoft }}
-              thumbColor={wakeUpCheckEnabled ? COLORS.accent : COLORS.textMuted}
-            />
-          </View>
-
-          {wakeUpCheckEnabled ? (
-            <View style={styles.segmentRow}>
-              {[5, 7, 10].map((mins) => {
-                const active = wakeUpCheckDelayMinutes === mins;
-                return (
-                  <Pressable
-                    key={mins}
-                    style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-                    onPress={() => setWakeUpCheckDelayMinutes(mins)}
-                  >
-                    <Text
+            <View style={styles.groupRowStacked}>
+              <Text style={styles.rowLabel}>Alarm Tone</Text>
+              <View style={styles.toneChips}>
+                {RINGTONE_OPTIONS.map((option) => {
+                  const selected = soundUri === option.id;
+                  return (
+                    <Pressable
+                      key={option.id}
                       style={[
-                        styles.segmentText,
-                        active && styles.segmentTextActive,
+                        styles.toneChip,
+                        selected && styles.toneChipActive,
                       ]}
+                      onPress={() => setSoundUri(option.id)}
                     >
-                      {mins} min
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Text
+                        style={[
+                          styles.toneChipText,
+                          selected && styles.toneChipTextActive,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
-          ) : null}
+
+            <View style={styles.rowDivider} />
+
+            <View style={styles.groupRow}>
+              <Text style={styles.rowLabel}>Max Snoozes</Text>
+              <View style={styles.snoozeRow}>
+                {[0, 1, 2, 3].map((count) => {
+                  const active = maxSnoozes === count;
+                  return (
+                    <Pressable
+                      key={count}
+                      style={[
+                        styles.snoozePill,
+                        active && styles.snoozePillActive,
+                      ]}
+                      onPress={() => setMaxSnoozes(count)}
+                    >
+                      <Text
+                        style={[
+                          styles.snoozePillText,
+                          active && styles.snoozePillTextActive,
+                        ]}
+                      >
+                        {count}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
         </View>
 
-        <Pressable style={styles.saveFullBtn} onPress={handleSave}>
-          <Text style={styles.saveFullBtnText}>Save Alarm</Text>
+        {/* Anti-Cheat Protection Group */}
+        <View style={styles.section}>
+          <Text style={styles.sectionKicker}>ANTI-CHEAT</Text>
+          <View style={styles.groupSurface}>
+            <View style={styles.groupRow}>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowLabel}>Anti-Shutdown Guard</Text>
+                <Text style={styles.rowSub}>
+                  Blocks power menu & resumes after reboot
+                </Text>
+              </View>
+              <Switch
+                value={antiShutdownEnabled}
+                onValueChange={setAntiShutdownEnabled}
+                trackColor={{ false: COLORS.border, true: COLORS.accent }}
+                thumbColor={COLORS.white}
+              />
+            </View>
+
+            <View style={styles.rowDivider} />
+
+            <View style={styles.groupRow}>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowLabel}>Surprise Jumpscare</Text>
+                <Text style={styles.rowSub}>
+                  Unpredictable (~35% chance) mid-mission scare
+                </Text>
+              </View>
+              <Switch
+                value={jumpscareEnabled}
+                onValueChange={setJumpscareEnabled}
+                trackColor={{ false: COLORS.border, true: COLORS.danger }}
+                thumbColor={COLORS.white}
+              />
+            </View>
+
+            <View style={styles.rowDivider} />
+
+            <View style={styles.groupRow}>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowLabel}>Wake-Up Check</Text>
+                <Text style={styles.rowSub}>
+                  Confirm awake after {wakeUpCheckDelayMinutes}m or alarm
+                  restarts
+                </Text>
+              </View>
+              <Switch
+                value={wakeUpCheckEnabled}
+                onValueChange={setWakeUpCheckEnabled}
+                trackColor={{ false: COLORS.border, true: COLORS.accent }}
+                thumbColor={COLORS.white}
+              />
+            </View>
+
+            {wakeUpCheckEnabled ? (
+              <>
+                <View style={styles.rowDivider} />
+                <View style={styles.groupRow}>
+                  <Text style={styles.rowSub}>Check Delay</Text>
+                  <View style={styles.snoozeRow}>
+                    {[5, 7, 10].map((mins) => {
+                      const active = wakeUpCheckDelayMinutes === mins;
+                      return (
+                        <Pressable
+                          key={mins}
+                          style={[
+                            styles.snoozePill,
+                            active && styles.snoozePillActive,
+                          ]}
+                          onPress={() => setWakeUpCheckDelayMinutes(mins)}
+                        >
+                          <Text
+                            style={[
+                              styles.snoozePillText,
+                              active && styles.snoozePillTextActive,
+                            ]}
+                          >
+                            {mins}m
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              </>
+            ) : null}
+          </View>
+        </View>
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.saveBtn,
+            pressed && styles.saveBtnPressed,
+          ]}
+          onPress={() => {
+            void handleSave();
+          }}
+        >
+          <Text style={styles.saveBtnText}>ARM ALARM</Text>
         </Pressable>
 
         {existingAlarm ? (
-          <Pressable style={styles.deleteBtn} onPress={handleDelete}>
-            <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
-            <Text style={styles.deleteBtnText}>Delete Alarm</Text>
+          <Pressable style={styles.deleteLink} onPress={handleDelete}>
+            <Text style={styles.deleteLinkText}>DELETE ALARM</Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -510,7 +610,7 @@ export default function EditAlarmScreen() {
             style={styles.scannerCloseBtn}
             onPress={() => setScannerOpen(false)}
           >
-            <Text style={styles.scannerCloseText}>Cancel Scan</Text>
+            <Text style={styles.scannerCloseText}>CANCEL SCAN</Text>
           </Pressable>
         </View>
       </Modal>
@@ -525,275 +625,346 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: SPACING.lg,
-    gap: SPACING.lg,
-    paddingBottom: 48,
+    gap: 28,
+    paddingBottom: 56,
   },
   headerSaveBtn: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.accent,
   },
   headerSaveText: {
-    color: COLORS.white,
+    color: COLORS.accent,
     fontWeight: '800',
-    fontSize: 14,
+    fontSize: 13,
+    letterSpacing: 1.4,
   },
-  timePickerCard: {
+  dialStage: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.md,
+    gap: 14,
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  dialColumn: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  rockerBtn: {
+    width: 72,
+    height: 40,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    paddingVertical: SPACING.lg,
-  },
-  timeColumn: {
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  stepBtn: {
-    width: 64,
-    height: 44,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pickerDigit: {
-    fontSize: 54,
-    fontWeight: '900',
+  rockerPressed: {
+    backgroundColor: COLORS.surfacePressed,
+  },
+  dialDigits: {
+    fontSize: 68,
+    fontWeight: '300',
+    letterSpacing: -2,
     color: COLORS.textPrimary,
     fontVariant: ['tabular-nums'],
   },
-  pickerColon: {
-    fontSize: 48,
-    fontWeight: '900',
+  dialColon: {
+    fontSize: 52,
+    fontWeight: '200',
     color: COLORS.accent,
-    marginBottom: 4,
+    marginBottom: 8,
   },
-  periodToggle: {
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.accentSoft,
+  periodStack: {
+    gap: 8,
+    marginLeft: 6,
+  },
+  periodBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+  },
+  periodBtnActive: {
+    backgroundColor: COLORS.accent,
     borderColor: COLORS.accent,
   },
-  periodToggleText: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: COLORS.accent,
-  },
-  section: {
-    gap: SPACING.sm,
-  },
-  sectionTitle: {
-    fontSize: 12,
+  periodText: {
+    fontSize: 13,
     fontWeight: '800',
-    textTransform: 'uppercase',
     letterSpacing: 1,
     color: COLORS.textMuted,
   },
-  daysRow: {
+  periodTextActive: {
+    color: COLORS.white,
+  },
+  section: {
+    gap: 10,
+  },
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sectionKicker: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.8,
+    color: COLORS.textMuted,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  presetLink: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  presetSep: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  daysRow: {
+    flexDirection: 'row',
     gap: 6,
   },
-  dayChip: {
+  dayCell: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
+    height: 44,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-  },
-  dayChipActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
-  },
-  dayChipText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.textSecondary,
-  },
-  dayChipTextActive: {
-    color: COLORS.white,
-  },
-  input: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 14,
-    color: COLORS.textPrimary,
-    fontSize: 16,
-  },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-  optionPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  optionPillActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
-  },
-  optionPillText: {
-    color: COLORS.textSecondary,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  optionPillTextActive: {
-    color: COLORS.white,
-  },
-  challengeList: {
-    gap: SPACING.sm,
-  },
-  challengeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  challengeCardActive: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.surfaceElevated,
-  },
-  challengeBody: {
-    flex: 1,
-  },
-  challengeTitle: {
-    color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  challengeDesc: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  subCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    gap: SPACING.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  subLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surfaceElevated,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  segmentBtnActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
-  },
-  segmentText: {
-    color: COLORS.textSecondary,
-    fontWeight: '800',
-    fontSize: 14,
-  },
-  segmentTextActive: {
-    color: COLORS.white,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  toggleText: {
-    flex: 1,
-  },
-  toggleTitle: {
-    color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  toggleDesc: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 3,
-    lineHeight: 17,
-  },
-  saveFullBtn: {
-    backgroundColor: COLORS.accent,
-    paddingVertical: 16,
-    borderRadius: RADIUS.md,
-    alignItems: 'center',
-    marginTop: SPACING.sm,
-  },
-  saveFullBtnText: {
-    color: COLORS.white,
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  deleteBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.sm,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.dangerSoft,
   },
-  deleteBtnText: {
-    color: COLORS.danger,
-    fontSize: 15,
+  dayCellActive: {
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
+  },
+  dayCellText: {
+    fontSize: 13,
     fontWeight: '800',
+    color: COLORS.textMuted,
+  },
+  dayCellTextActive: {
+    color: COLORS.black,
+  },
+  missionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  missionTile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  missionTileActive: {
+    borderColor: COLORS.accent,
+    backgroundColor: COLORS.accentSoft,
+  },
+  missionTileLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  missionTileLabelActive: {
+    color: COLORS.textPrimary,
+  },
+  difficultyBar: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 3,
+    gap: 3,
+  },
+  diffSegment: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: RADIUS.xs,
+    alignItems: 'center',
+  },
+  diffSegmentActive: {
+    backgroundColor: COLORS.surfaceElevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+  },
+  diffText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+  },
+  diffTextActive: {
+    color: COLORS.textPrimary,
+  },
+  barcodePanel: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  barcodeInput: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: COLORS.textPrimary,
+    fontSize: 14,
   },
   scanBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.accentSoft,
+    gap: 6,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.accent,
+    borderColor: COLORS.accentBorder,
   },
   scanBtnText: {
     color: COLORS.accent,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '800',
+    letterSpacing: 1,
+  },
+  groupSurface: {
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+  },
+  groupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  groupRowStacked: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 10,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginLeft: 16,
+  },
+  rowCopy: {
+    flex: 1,
+  },
+  rowLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  rowSub: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+  inlineInput: {
+    flex: 1,
+    color: COLORS.textPrimary,
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  toneChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  toneChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  toneChipActive: {
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
+  },
+  toneChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  toneChipTextActive: {
+    color: COLORS.black,
+  },
+  snoozeRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  snoozePill: {
+    minWidth: 38,
+    height: 34,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.xs,
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  snoozePillActive: {
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
+  },
+  snoozePillText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  snoozePillTextActive: {
+    color: COLORS.black,
+  },
+  saveBtn: {
+    backgroundColor: COLORS.accent,
+    paddingVertical: 18,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+  },
+  saveBtnPressed: {
+    opacity: 0.88,
+  },
+  saveBtnText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '900',
+    letterSpacing: 2,
+  },
+  deleteLink: {
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  deleteLinkText: {
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.6,
   },
   scannerModal: {
     flex: 1,
@@ -806,10 +977,13 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
   },
   scannerCloseText: {
     color: COLORS.textPrimary,
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: '800',
+    letterSpacing: 1.6,
   },
 });

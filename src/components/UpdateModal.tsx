@@ -7,7 +7,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import type { AvailableUpdate, UpdateStatus } from '@/hooks/useGitHubUpdater';
 
@@ -23,8 +22,7 @@ interface UpdateModalProps {
 
 function formatBytes(bytes: number): string {
   if (!bytes) return '';
-  const mb = bytes / (1024 * 1024);
-  return `${mb.toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function UpdateModal({
@@ -49,32 +47,23 @@ export function UpdateModal({
       transparent
       animationType="fade"
       onRequestClose={() => {
-        if (!update.isForced && !isBusy) {
-          onDismiss();
-        }
+        if (!update.isForced && !isBusy) onDismiss();
       }}
     >
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <View style={styles.headerRow}>
-            <View style={styles.iconBadge}>
-              <Ionicons name="cloud-download-outline" size={24} color={COLORS.accent} />
-            </View>
-            <View style={styles.headerText}>
-              <Text style={styles.title}>Update Available</Text>
-              <Text style={styles.versionTag}>
-                {update.tagName}
-                {update.apkSizeBytes ? ` • ${formatBytes(update.apkSizeBytes)}` : ''}
-              </Text>
-            </View>
-            {update.isForced ? (
-              <View style={styles.forcePill}>
-                <Text style={styles.forcePillText}>REQUIRED</Text>
-              </View>
-            ) : null}
+          <View style={styles.topRow}>
+            <Text style={styles.kicker}>
+              {update.isForced ? 'REQUIRED UPDATE' : 'NEW RELEASE'}
+            </Text>
+            <Text style={styles.meta}>
+              {update.tagName}
+              {update.apkSizeBytes ? `  ·  ${formatBytes(update.apkSizeBytes)}` : ''}
+            </Text>
           </View>
 
-          <Text style={styles.sectionLabel}>What&apos;s new</Text>
+          <Text style={styles.title}>Update Available</Text>
+
           <ScrollView style={styles.notesBox} showsVerticalScrollIndicator={false}>
             <Text style={styles.notesText}>{update.releaseNotes}</Text>
           </ScrollView>
@@ -84,48 +73,45 @@ export function UpdateModal({
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${percent}%` }]} />
               </View>
-              <View style={styles.progressMeta}>
+              <View style={styles.progressRow}>
                 <ActivityIndicator size="small" color={COLORS.accent} />
-                <Text style={styles.progressLabel}>
+                <Text style={styles.progressText}>
                   {isInstalling
-                    ? 'Launching Android installer...'
-                    : `Downloading APK... ${percent}%`}
+                    ? 'LAUNCHING INSTALLER...'
+                    : `DOWNLOADING APK  ${percent}%`}
                 </Text>
               </View>
             </View>
           ) : null}
 
           {errorMessage ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle-outline" size={16} color={COLORS.danger} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
-            </View>
+            <Text style={styles.errorText}>{errorMessage}</Text>
           ) : null}
 
           <View style={styles.actionsRow}>
             {!update.isForced ? (
               <Pressable
-                style={[styles.secondaryBtn, isBusy && styles.disabledBtn]}
+                style={[styles.secondaryBtn, isBusy && styles.disabled]}
                 onPress={onDismiss}
                 disabled={isBusy}
               >
-                <Text style={styles.secondaryBtnText}>Later</Text>
+                <Text style={styles.secondaryText}>LATER</Text>
               </Pressable>
             ) : null}
 
             <Pressable
-              style={[styles.primaryBtn, isBusy && styles.disabledBtn]}
+              style={[styles.primaryBtn, isBusy && styles.disabled]}
               onPress={onUpdateNow}
               disabled={isBusy}
             >
-              <Text style={styles.primaryBtnText}>
+              <Text style={styles.primaryText}>
                 {isDownloading
-                  ? `Downloading ${percent}%`
+                  ? `${percent}%`
                   : isInstalling
-                    ? 'Installing...'
+                    ? 'INSTALLING'
                     : errorMessage
-                      ? 'Retry Update'
-                      : 'Update Now'}
+                      ? 'RETRY'
+                      : 'UPDATE NOW'}
               </Text>
             </Pressable>
           </View>
@@ -138,143 +124,115 @@ export function UpdateModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.82)',
+    backgroundColor: 'rgba(0, 0, 0, 0.86)',
     justifyContent: 'center',
     padding: SPACING.lg,
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-  iconBadge: {
-    width: 44,
-    height: 44,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    padding: SPACING.lg,
+    gap: 14,
   },
-  headerText: {
-    flex: 1,
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  kicker: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.8,
+    color: COLORS.accent,
+  },
+  meta: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   title: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '800',
     color: COLORS.textPrimary,
   },
-  versionTag: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  forcePill: {
-    backgroundColor: COLORS.dangerSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-  },
-  forcePillText: {
-    color: COLORS.danger,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    color: COLORS.textMuted,
-  },
   notesBox: {
-    maxHeight: 160,
+    maxHeight: 150,
     backgroundColor: COLORS.background,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
+    borderRadius: RADIUS.sm,
+    padding: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   notesText: {
     color: COLORS.textSecondary,
-    fontSize: 14,
+    fontSize: 13,
     lineHeight: 20,
   },
   progressSection: {
-    gap: SPACING.sm,
+    gap: 8,
   },
   progressTrack: {
-    height: 8,
+    height: 4,
+    backgroundColor: COLORS.surfaceElevated,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.background,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     backgroundColor: COLORS.accent,
-    borderRadius: RADIUS.full,
   },
-  progressMeta: {
+  progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 8,
   },
-  progressLabel: {
+  progressText: {
     color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.dangerSoft,
-    padding: SPACING.sm,
-    borderRadius: RADIUS.sm,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    fontVariant: ['tabular-nums'],
   },
   errorText: {
     color: COLORS.danger,
-    fontSize: 13,
-    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: SPACING.sm,
-    marginTop: SPACING.xs,
+    gap: 10,
+    marginTop: 4,
   },
   secondaryBtn: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
   },
-  secondaryBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '700',
+  secondaryText: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.4,
   },
   primaryBtn: {
     flex: 2,
     paddingVertical: 14,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.accent,
     alignItems: 'center',
   },
-  primaryBtnText: {
+  primaryText: {
     color: COLORS.white,
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 1.6,
   },
-  disabledBtn: {
-    opacity: 0.6,
+  disabled: {
+    opacity: 0.55,
   },
 });

@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
 import * as IntentLauncher from 'expo-intent-launcher';
-import { Ionicons } from '@expo/vector-icons';
 import { AlarmEngine, type ProtectionStatus } from '../../modules/alarm-engine';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { getAppVersionInfo } from '@/services/appInfo';
@@ -42,9 +41,7 @@ export default function OnboardingScreen() {
   useEffect(() => {
     void refreshStatus();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void refreshStatus();
-      }
+      if (state === 'active') void refreshStatus();
     });
     return () => sub.remove();
   }, [refreshStatus]);
@@ -52,9 +49,11 @@ export default function OnboardingScreen() {
   const openAndroidIntent = async (action: string, data?: string) => {
     if (Platform.OS !== 'android') return;
     try {
-      await IntentLauncher.startActivityAsync(action, data ? { data } : undefined);
+      await IntentLauncher.startActivityAsync(
+        action,
+        data ? { data } : undefined
+      );
     } catch {
-      // Fallback to general app settings if OEM restricts specific action
       await IntentLauncher.startActivityAsync(
         'android.settings.APPLICATION_DETAILS_SETTINGS',
         { data: packageUri }
@@ -69,10 +68,10 @@ export default function OnboardingScreen() {
 
   const items = [
     {
+      index: '01',
       key: 'exact',
       title: 'Exact Alarms',
-      description: 'Guarantees alarms fire on the exact second even in Doze mode.',
-      icon: 'alarm-outline' as const,
+      description: 'Fires on the exact second even in Android Doze mode.',
       granted: status.canScheduleExactAlarms,
       onPress: () =>
         openAndroidIntent(
@@ -81,10 +80,10 @@ export default function OnboardingScreen() {
         ),
     },
     {
+      index: '02',
       key: 'overlay',
       title: 'Display Over Other Apps',
-      description: 'Allows the full-screen alarm takeover to appear above other apps.',
-      icon: 'layers-outline' as const,
+      description: 'Allows full-screen alarm takeover above other apps.',
       granted: status.canDrawOverlays,
       onPress: () =>
         openAndroidIntent(
@@ -93,10 +92,10 @@ export default function OnboardingScreen() {
         ),
     },
     {
+      index: '03',
       key: 'battery',
-      title: 'Ignore Battery Optimizations',
-      description: 'Prevents Android from killing the background alarm service overnight.',
-      icon: 'battery-charging-outline' as const,
+      title: 'Unrestricted Battery',
+      description: 'Stops the OS from killing the alarm engine overnight.',
       granted: status.isIgnoringBatteryOptimizations,
       onPress: () =>
         openAndroidIntent(
@@ -105,10 +104,10 @@ export default function OnboardingScreen() {
         ),
     },
     {
+      index: '04',
       key: 'install',
       title: 'Install Unknown Apps',
-      description: 'Enables seamless in-app APK updates downloaded from GitHub Releases.',
-      icon: 'cloud-download-outline' as const,
+      description: 'Required for in-app APK updates from GitHub Releases.',
       granted: status.canRequestPackageInstalls,
       onPress: () =>
         openAndroidIntent(
@@ -117,18 +116,18 @@ export default function OnboardingScreen() {
         ),
     },
     {
+      index: '05',
       key: 'accessibility',
-      title: 'Power Menu Blocker (Accessibility)',
-      description: 'Dismisses the system power-off menu while an alarm is actively ringing.',
-      icon: 'shield-checkmark-outline' as const,
+      title: 'Power Menu Blocker',
+      description: 'Dismisses shutdown dialog while an alarm is ringing.',
       granted: status.isAccessibilityEnabled,
       onPress: () => setDisclosureVisible(true),
     },
     {
+      index: '06',
       key: 'admin',
-      title: 'Uninstall Guard (Device Admin)',
-      description: 'Prevents uninstalling the app while anti-cheat protection is active.',
-      icon: 'lock-closed-outline' as const,
+      title: 'Uninstall Guard',
+      description: 'Blocks removing the app while protection is active.',
       granted: status.isDeviceAdminActive,
       onPress: async () => {
         if (Platform.OS === 'ios') {
@@ -142,74 +141,88 @@ export default function OnboardingScreen() {
   ];
 
   const grantedCount = items.filter((i) => i.granted).length;
+  const pct = Math.round((grantedCount / items.length) * 100);
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Permissions & Protections' }} />
+      <Stack.Screen
+        options={{
+          title: 'SYSTEM GUARDS',
+          headerTitleStyle: {
+            fontSize: 13,
+            fontWeight: '800',
+            color: COLORS.textPrimary,
+          },
+        }}
+      />
       <SafeAreaView style={styles.container} edges={['bottom']}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.hero}>
-            <View style={styles.heroIcon}>
-              <Ionicons name="shield-checkmark" size={34} color={COLORS.accent} />
+          <View style={styles.summaryBlock}>
+            <View style={styles.summaryTop}>
+              <Text style={styles.summaryKicker}>PROTECTION READINESS</Text>
+              <Text style={styles.summaryFraction}>
+                {grantedCount} / {items.length}
+              </Text>
             </View>
-            <Text style={styles.heroTitle}>Arm Your Anti-Cheat Guards</Text>
-            <Text style={styles.heroSubtitle}>
-              Grant these OS permissions so Atech Alarm can ring reliably, block
-              shutdown cheats, and install self-hosted GitHub updates.
-            </Text>
-            <Text style={styles.progressBadge}>
-              {grantedCount} / {items.length} Protections Active
+            <View style={styles.meterTrack}>
+              <View style={[styles.meterFill, { width: `${pct}%` }]} />
+            </View>
+            <Text style={styles.summaryNote}>
+              Enable these OS permissions so alarms cannot be silenced,
+              throttled, or bypassed.
             </Text>
           </View>
 
-          <View style={styles.list}>
-            {items.map((item) => (
-              <Pressable
-                key={item.key}
-                style={[styles.card, item.granted && styles.cardGranted]}
-                onPress={() => {
-                  void item.onPress();
-                }}
-              >
-                <View style={styles.cardIcon}>
-                  <Ionicons
-                    name={item.icon}
-                    size={22}
-                    color={item.granted ? COLORS.success : COLORS.accent}
-                  />
-                </View>
-                <View style={styles.cardBody}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text style={styles.cardDesc}>{item.description}</Text>
-                </View>
-                <View
-                  style={[
-                    styles.statusPill,
-                    item.granted ? styles.pillGranted : styles.pillAction,
+          <View style={styles.listSurface}>
+            {items.map((item, idx) => (
+              <View key={item.key}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.row,
+                    pressed && styles.rowPressed,
                   ]}
+                  onPress={() => {
+                    void item.onPress();
+                  }}
                 >
-                  <Text
+                  <Text style={styles.rowIndex}>{item.index}</Text>
+                  <View style={styles.rowBody}>
+                    <Text style={styles.rowTitle}>{item.title}</Text>
+                    <Text style={styles.rowDesc}>{item.description}</Text>
+                  </View>
+                  <View
                     style={[
-                      styles.statusPillText,
-                      item.granted && styles.statusPillTextGranted,
+                      styles.statusTag,
+                      item.granted
+                        ? styles.statusTagActive
+                        : styles.statusTagAction,
                     ]}
                   >
-                    {item.granted ? 'Active' : 'Enable'}
-                  </Text>
-                </View>
-              </Pressable>
+                    <Text
+                      style={[
+                        styles.statusTagText,
+                        item.granted && styles.statusTagTextActive,
+                      ]}
+                    >
+                      {item.granted ? 'ACTIVE' : 'ENABLE'}
+                    </Text>
+                  </View>
+                </Pressable>
+                {idx < items.length - 1 ? (
+                  <View style={styles.rowDivider} />
+                ) : null}
+              </View>
             ))}
           </View>
 
           <Pressable style={styles.doneBtn} onPress={handleFinish}>
-            <Text style={styles.doneBtnText}>Continue to Alarms</Text>
+            <Text style={styles.doneBtnText}>DONE</Text>
           </Pressable>
         </ScrollView>
 
-        {/* Prominent Accessibility Disclosure Modal */}
         <Modal
           visible={disclosureVisible}
           transparent
@@ -218,18 +231,17 @@ export default function OnboardingScreen() {
         >
           <View style={styles.modalBackdrop}>
             <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Accessibility Service Disclosure</Text>
+              <Text style={styles.modalKicker}>ACCESSIBILITY DISCLOSURE</Text>
+              <Text style={styles.modalTitle}>Power Menu Blocker</Text>
               <Text style={styles.modalBody}>
-                Atech Alarm uses Android&apos;s AccessibilityService API strictly to
-                detect when the system power-off or restart menu is opened{' '}
-                <Text style={styles.bold}>while an alarm is actively ringing</Text>,
-                and immediately dismisses that menu so you cannot bypass your
-                wake-up mission.
+                Atech Alarm uses Android&apos;s AccessibilityService strictly to
+                detect when the system power-off or restart dialog opens while
+                an alarm is actively ringing, and immediately dismisses it.
               </Text>
-              <Text style={styles.modalBody}>
-                • Does NOT read passwords, messages, or screen content.{'\n'}
-                • Does NOT collect or transmit any personal data.{'\n'}
-                • Remains completely idle whenever no alarm is ringing.
+              <Text style={styles.modalList}>
+                — Never reads passwords, messages, or screen content.{'\n'}
+                — Never collects or transmits personal data.{'\n'}
+                — Remains idle whenever no alarm is ringing.
               </Text>
 
               <View style={styles.modalActions}>
@@ -237,16 +249,18 @@ export default function OnboardingScreen() {
                   style={styles.modalCancel}
                   onPress={() => setDisclosureVisible(false)}
                 >
-                  <Text style={styles.modalCancelText}>Cancel</Text>
+                  <Text style={styles.modalCancelText}>CANCEL</Text>
                 </Pressable>
                 <Pressable
                   style={styles.modalAccept}
                   onPress={() => {
                     setDisclosureVisible(false);
-                    void openAndroidIntent('android.settings.ACCESSIBILITY_SETTINGS');
+                    void openAndroidIntent(
+                      'android.settings.ACCESSIBILITY_SETTINGS'
+                    );
                   }}
                 >
-                  <Text style={styles.modalAcceptText}>Open Settings</Text>
+                  <Text style={styles.modalAcceptText}>OPEN SETTINGS</Text>
                 </Pressable>
               </View>
             </View>
@@ -264,133 +278,142 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: SPACING.lg,
-    gap: SPACING.lg,
-    paddingBottom: 40,
+    gap: 24,
+    paddingBottom: 44,
   },
-  hero: {
-    alignItems: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.lg,
+  summaryBlock: {
+    gap: 10,
   },
-  heroIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: COLORS.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: COLORS.textPrimary,
-    textAlign: 'center',
-  },
-  heroSubtitle: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  progressBadge: {
-    marginTop: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceElevated,
-    color: COLORS.accent,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  list: {
-    gap: SPACING.sm,
-  },
-  card: {
+  summaryTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  summaryKicker: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.8,
+    color: COLORS.textMuted,
+  },
+  summaryFraction: {
+    fontSize: 22,
+    fontWeight: '300',
+    color: COLORS.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  meterTrack: {
+    height: 4,
+    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: RADIUS.full,
+    overflow: 'hidden',
+  },
+  meterFill: {
+    height: '100%',
+    backgroundColor: COLORS.accent,
+  },
+  summaryNote: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 19,
+  },
+  listSurface: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: SPACING.md,
+    overflow: 'hidden',
   },
-  cardGranted: {
-    borderColor: COLORS.success,
-  },
-  cardIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.surfaceElevated,
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
   },
-  cardBody: {
+  rowPressed: {
+    backgroundColor: COLORS.surfaceElevated,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginLeft: 48,
+  },
+  rowIndex: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.textMuted,
+    fontVariant: ['tabular-nums'],
+    width: 20,
+  },
+  rowBody: {
     flex: 1,
   },
-  cardTitle: {
-    color: COLORS.textPrimary,
+  rowTitle: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
+    color: COLORS.textPrimary,
   },
-  cardDesc: {
-    color: COLORS.textSecondary,
+  rowDesc: {
     fontSize: 12,
+    color: COLORS.textMuted,
     marginTop: 2,
     lineHeight: 17,
   },
-  statusPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
+  statusTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.xs,
   },
-  pillAction: {
+  statusTagAction: {
     backgroundColor: COLORS.accent,
   },
-  pillGranted: {
+  statusTagActive: {
     backgroundColor: COLORS.successSoft,
   },
-  statusPillText: {
+  statusTagText: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.2,
     color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '800',
   },
-  statusPillTextGranted: {
+  statusTagTextActive: {
     color: COLORS.success,
   },
   doneBtn: {
-    backgroundColor: COLORS.accent,
+    backgroundColor: COLORS.textPrimary,
     paddingVertical: 16,
     borderRadius: RADIUS.md,
     alignItems: 'center',
   },
   doneBtnText: {
-    color: COLORS.white,
-    fontSize: 16,
+    color: COLORS.black,
+    fontSize: 13,
     fontWeight: '900',
+    letterSpacing: 2,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.84)',
+    backgroundColor: 'rgba(0, 0, 0, 0.86)',
     justifyContent: 'center',
     padding: SPACING.lg,
   },
   modalCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderStrong,
     padding: SPACING.lg,
-    gap: SPACING.md,
+    gap: 12,
+  },
+  modalKicker: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.8,
+    color: COLORS.accent,
   },
   modalTitle: {
-    fontSize: 19,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
     color: COLORS.textPrimary,
   },
   modalBody: {
@@ -398,35 +421,40 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     lineHeight: 21,
   },
-  bold: {
-    color: COLORS.textPrimary,
-    fontWeight: '800',
+  modalList: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+    lineHeight: 20,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: SPACING.sm,
-    marginTop: SPACING.xs,
+    gap: 10,
+    marginTop: 8,
   },
   modalCancel: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
   },
   modalCancelText: {
-    color: COLORS.textPrimary,
-    fontWeight: '700',
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.2,
   },
   modalAccept: {
     flex: 2,
     paddingVertical: 14,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.accent,
     alignItems: 'center',
   },
   modalAcceptText: {
     color: COLORS.white,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 1.2,
   },
 });

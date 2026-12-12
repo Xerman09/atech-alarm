@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
@@ -11,7 +12,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { ChallengeContainer } from '@/components/challenges/ChallengeContainer';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { alarmService } from '@/services/alarmService';
@@ -23,6 +23,7 @@ export default function RingingScreen() {
   const { alarmId } = useLocalSearchParams<{ alarmId?: string }>();
   const [now, setNow] = useState(() => new Date());
   const [challengeStarted, setChallengeStarted] = useState(false);
+  const pulseAnim = useRef(new Animated.Value(0.35)).current;
 
   const alarm = useMemo(() => {
     const targetId = alarmId || alarmStorage.getRingingState().activeAlarmId;
@@ -33,7 +34,10 @@ export default function RingingScreen() {
 
   // Block Android hardware back button while ringing
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => true
+    );
     return () => subscription.remove();
   }, []);
 
@@ -42,6 +46,25 @@ export default function RingingScreen() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 0.3,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulseAnim]);
+
   const maxSnoozes = alarm?.maxSnoozes ?? 0;
   const remainingSnoozes = Math.max(0, maxSnoozes - snoozeCount);
   const canSnooze = remainingSnoozes > 0;
@@ -49,6 +72,7 @@ export default function RingingScreen() {
   const hours = now.getHours();
   const displayHour = hours % 12 === 0 ? 12 : hours % 12;
   const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
   const period = hours >= 12 ? 'PM' : 'AM';
 
   const handleSnooze = async () => {
@@ -71,7 +95,9 @@ export default function RingingScreen() {
     await handleChallengeComplete();
   };
 
-  const challengeMeta = alarm ? CHALLENGE_META[alarm.challengeType] : CHALLENGE_META.NONE;
+  const challengeMeta = alarm
+    ? CHALLENGE_META[alarm.challengeType]
+    : CHALLENGE_META.NONE;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -79,13 +105,15 @@ export default function RingingScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.topBadges}>
-          {alarm?.antiShutdownEnabled ? (
-            <View style={styles.guardBadge}>
-              <Ionicons name="shield-checkmark" size={16} color={COLORS.success} />
-              <Text style={styles.guardText}>ANTI-SHUTDOWN & VOLUME LOCK ACTIVE</Text>
-            </View>
-          ) : null}
+        {/* Live Signal Strip */}
+        <View style={styles.signalStrip}>
+          <Animated.View
+            style={[styles.signalDot, { opacity: pulseAnim }]}
+          />
+          <Text style={styles.signalText}>
+            MAX VOLUME LOCKED
+            {alarm?.antiShutdownEnabled ? '  ·  ANTI-SHUTDOWN ARMED' : ''}
+          </Text>
         </View>
 
         {challengeStarted && alarm ? (
@@ -102,57 +130,56 @@ export default function RingingScreen() {
           </ScrollView>
         ) : (
           <>
-            <View style={styles.clockSection}>
-              <Text style={styles.ringingTag}>ALARM RINGING</Text>
-              <View style={styles.clockRow}>
-                <Text style={styles.clockDigits}>
-                  {displayHour}:{minutes}
-                </Text>
-                <Text style={styles.clockPeriod}>{period}</Text>
+            <View style={styles.clockStage}>
+              <Text style={styles.alarmLabel}>
+                {(alarm?.label ?? 'WAKE UP').toUpperCase()}
+              </Text>
+              <Text style={styles.clockDigits}>
+                {displayHour}:{minutes}
+              </Text>
+              <View style={styles.subClockRow}>
+                <Text style={styles.secondsDigits}>:{seconds}</Text>
+                <Text style={styles.periodTag}>{period}</Text>
               </View>
-              <Text style={styles.alarmLabel}>{alarm?.label ?? 'Wake Up'}</Text>
             </View>
 
-            <View style={styles.actionsSection}>
+            <View style={styles.controls}>
               <Pressable
-                style={[styles.snoozeBtn, !canSnooze && styles.snoozeBtnDisabled]}
+                style={({ pressed }) => [
+                  styles.snoozeBtn,
+                  !canSnooze && styles.snoozeDisabled,
+                  pressed && canSnooze && styles.btnPressed,
+                ]}
                 onPress={() => {
                   void handleSnooze();
                 }}
                 disabled={!canSnooze}
               >
-                <Ionicons
-                  name="bed-outline"
-                  size={22}
-                  color={canSnooze ? COLORS.textPrimary : COLORS.textMuted}
-                />
                 <Text
                   style={[
-                    styles.snoozeBtnText,
-                    !canSnooze && styles.snoozeBtnTextDisabled,
+                    styles.snoozeText,
+                    !canSnooze && styles.snoozeTextDisabled,
                   ]}
                 >
                   {canSnooze
-                    ? `Snooze ${alarm?.snoozeMinutes ?? 5}m (${remainingSnoozes} left)`
-                    : 'No Snoozes Remaining'}
+                    ? `SNOOZE ${alarm?.snoozeMinutes ?? 5}M  ·  ${remainingSnoozes} LEFT`
+                    : 'SNOOZE EXHAUSTED'}
                 </Text>
               </Pressable>
 
               <Pressable
-                style={styles.dismissBtn}
+                style={({ pressed }) => [
+                  styles.dismissBtn,
+                  pressed && styles.btnPressed,
+                ]}
                 onPress={() => {
                   void handleDismissPress();
                 }}
               >
-                <Ionicons
-                  name={challengeMeta.icon as keyof typeof Ionicons.glyphMap}
-                  size={26}
-                  color={COLORS.white}
-                />
-                <Text style={styles.dismissBtnText}>
+                <Text style={styles.dismissText}>
                   {alarm && alarm.challengeType !== 'NONE'
-                    ? `Start ${challengeMeta.shortLabel} Mission`
-                    : 'Dismiss Alarm'}
+                    ? `START ${challengeMeta.shortLabel.toUpperCase()} MISSION`
+                    : 'DISMISS ALARM'}
                 </Text>
               </Pressable>
             </View>
@@ -167,108 +194,111 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-    padding: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
   },
   flex: {
     flex: 1,
     justifyContent: 'space-between',
   },
-  topBadges: {
-    alignItems: 'center',
-    minHeight: 36,
-  },
-  guardBadge: {
+  signalStrip: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.successSoft,
-    borderWidth: 1,
-    borderColor: COLORS.success,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
-  guardText: {
-    color: COLORS.success,
-    fontSize: 11,
+  signalDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.accent,
+  },
+  signalText: {
+    color: COLORS.textSecondary,
+    fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 1.8,
   },
   challengeScroll: {
     flexGrow: 1,
     justifyContent: 'center',
     paddingVertical: SPACING.md,
   },
-  clockSection: {
+  clockStage: {
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 6,
   },
-  ringingTag: {
-    color: COLORS.accent,
-    fontSize: 14,
-    fontWeight: '900',
+  alarmLabel: {
+    fontSize: 13,
+    fontWeight: '800',
     letterSpacing: 3,
-  },
-  clockRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
+    color: COLORS.accent,
+    marginBottom: 8,
   },
   clockDigits: {
-    fontSize: 82,
-    fontWeight: '900',
+    fontSize: 96,
+    fontWeight: '200',
+    letterSpacing: -4,
     color: COLORS.textPrimary,
     fontVariant: ['tabular-nums'],
   },
-  clockPeriod: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: COLORS.accent,
+  subClockRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 10,
   },
-  alarmLabel: {
+  secondsDigits: {
     fontSize: 24,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-    textAlign: 'center',
+    fontWeight: '300',
+    color: COLORS.textMuted,
+    fontVariant: ['tabular-nums'],
   },
-  actionsSection: {
-    gap: SPACING.md,
+  periodTag: {
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 2,
+    color: COLORS.textSecondary,
+  },
+  controls: {
+    gap: 12,
     paddingBottom: SPACING.md,
   },
   snoozeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
     paddingVertical: 18,
-    borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderStrong,
+    alignItems: 'center',
   },
-  snoozeBtnDisabled: {
-    opacity: 0.45,
+  snoozeDisabled: {
+    opacity: 0.35,
   },
-  snoozeBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 17,
+  snoozeText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
     fontWeight: '800',
+    letterSpacing: 1.8,
   },
-  snoozeBtnTextDisabled: {
+  snoozeTextDisabled: {
     color: COLORS.textMuted,
   },
   dismissBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingVertical: 22,
-    borderRadius: RADIUS.lg,
+    paddingVertical: 24,
+    borderRadius: RADIUS.md,
     backgroundColor: COLORS.accent,
+    alignItems: 'center',
   },
-  dismissBtnText: {
+  dismissText: {
     color: COLORS.white,
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '900',
+    letterSpacing: 2.2,
+  },
+  btnPressed: {
+    opacity: 0.85,
   },
 });

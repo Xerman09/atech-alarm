@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AppState,
   FlatList,
   Pressable,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { AlarmEngine } from '../../modules/alarm-engine';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { useAlarms } from '@/hooks/useAlarms';
 import { alarmService } from '@/services/alarmService';
@@ -17,6 +19,7 @@ import { getAppVersionInfo } from '@/services/appInfo';
 import type { Alarm } from '@/types/alarm';
 import {
   CHALLENGE_META,
+  DAY_LABELS,
   formatCountdown,
   formatDaysSummary,
   formatTime12,
@@ -27,7 +30,22 @@ export default function HomeScreen() {
   const router = useRouter();
   const { alarms } = useAlarms();
   const [now, setNow] = useState(() => new Date());
+  const [guardsActive, setGuardsActive] = useState<number | null>(null);
   const appInfo = useMemo(() => getAppVersionInfo(), []);
+
+  const refreshGuards = useCallback(async () => {
+    const status = await AlarmEngine.getProtectionStatus();
+    const count = Object.values(status).filter(Boolean).length;
+    setGuardsActive(count);
+  }, []);
+
+  useEffect(() => {
+    void refreshGuards();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshGuards();
+    });
+    return () => sub.remove();
+  }, [refreshGuards]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 15_000);
@@ -35,157 +53,214 @@ export default function HomeScreen() {
   }, []);
 
   const nextAlarm = useMemo(() => getNextActiveAlarm(alarms, now), [alarms, now]);
+  const enabledCount = useMemo(
+    () => alarms.filter((a) => a.enabled).length,
+    [alarms]
+  );
 
   const handleTestRing = async (alarm: Alarm) => {
     await alarmService.triggerAlarmNow(alarm);
     router.push({ pathname: '/ringing', params: { alarmId: alarm.id } });
   };
 
-  const renderAlarmCard = ({ item }: { item: Alarm }) => {
+  const renderAlarmRow = ({ item }: { item: Alarm }) => {
     const { timeText, period } = formatTime12(item.time);
     const challenge = CHALLENGE_META[item.challengeType];
 
+    const specParts: string[] = [formatDaysSummary(item.days).toUpperCase()];
+    if (item.challengeType !== 'NONE') {
+      specParts.push(
+        `${challenge.shortLabel.toUpperCase()} L${item.challengeDifficulty}`
+      );
+    }
+    if (item.antiShutdownEnabled) {
+      specParts.push('GUARD');
+    }
+    if (item.wakeUpCheckEnabled) {
+      specParts.push(`CHK ${item.wakeUpCheckDelayMinutes}M`);
+    }
+
     return (
       <Pressable
-        style={[styles.card, !item.enabled && styles.cardDisabled]}
+        style={({ pressed }) => [
+          styles.alarmRow,
+          !item.enabled && styles.alarmRowDisabled,
+          pressed && styles.alarmRowPressed,
+        ]}
         onPress={() =>
           router.push({ pathname: '/edit-alarm', params: { id: item.id } })
         }
-        onLongPress={() => handleTestRing(item)}
+        onLongPress={() => {
+          void handleTestRing(item);
+        }}
       >
-        <View style={styles.cardTopRow}>
-          <View style={styles.timeRow}>
-            <Text style={[styles.timeText, !item.enabled && styles.mutedText]}>
-              {timeText}
-            </Text>
-            <Text style={[styles.periodText, !item.enabled && styles.mutedText]}>
-              {period}
-            </Text>
-          </View>
+        <View
+          style={[
+            styles.activeRail,
+            item.enabled ? styles.activeRailOn : styles.activeRailOff,
+          ]}
+        />
 
-          <Switch
-            value={item.enabled}
-            onValueChange={(value) => {
-              void alarmService.toggleAlarm(item.id, value);
-            }}
-            trackColor={{ false: COLORS.border, true: COLORS.accentSoft }}
-            thumbColor={item.enabled ? COLORS.accent : COLORS.textMuted}
-          />
-        </View>
+        <View style={styles.alarmContent}>
+          <View style={styles.alarmTopLine}>
+            <View style={styles.timeCluster}>
+              <Text
+                style={[styles.timeDigits, !item.enabled && styles.digitsMuted]}
+              >
+                {timeText}
+              </Text>
+              <Text
+                style={[
+                  styles.periodLabel,
+                  !item.enabled && styles.digitsMuted,
+                ]}
+              >
+                {period}
+              </Text>
+            </View>
 
-        <View style={styles.metaRow}>
-          <Text style={styles.labelText} numberOfLines={1}>
-            {item.label || 'Alarm'} • {formatDaysSummary(item.days)}
-          </Text>
-        </View>
-
-        <View style={styles.badgesRow}>
-          <View style={styles.badge}>
-            <Ionicons
-              name={challenge.icon as keyof typeof Ionicons.glyphMap}
-              size={14}
-              color={COLORS.accent}
+            <Switch
+              value={item.enabled}
+              onValueChange={(value) => {
+                void alarmService.toggleAlarm(item.id, value);
+              }}
+              trackColor={{ false: COLORS.border, true: COLORS.accent }}
+              thumbColor={COLORS.white}
             />
-            <Text style={styles.badgeText}>
-              {challenge.shortLabel}
-              {item.challengeType !== 'NONE' ? ` L${item.challengeDifficulty}` : ''}
-            </Text>
           </View>
 
-          {item.antiShutdownEnabled ? (
-            <View style={[styles.badge, styles.shieldBadge]}>
-              <Ionicons name="shield-checkmark" size={14} color={COLORS.success} />
-              <Text style={[styles.badgeText, styles.shieldText]}>Anti-Shutdown</Text>
-            </View>
-          ) : null}
-
-          {item.wakeUpCheckEnabled ? (
-            <View style={styles.badge}>
-              <Ionicons name="notifications-outline" size={14} color={COLORS.info} />
-              <Text style={styles.badgeText}>Check {item.wakeUpCheckDelayMinutes}m</Text>
-            </View>
-          ) : null}
+          <View style={styles.alarmBottomLine}>
+            <Text
+              style={[styles.alarmLabel, !item.enabled && styles.textDim]}
+              numberOfLines={1}
+            >
+              {item.label || 'Alarm'}
+            </Text>
+            <Text style={styles.specText} numberOfLines={1}>
+              {specParts.join('  ·  ')}
+            </Text>
+          </View>
         </View>
       </Pressable>
     );
   };
 
+  const nextTriggerDay = nextAlarm
+    ? DAY_LABELS[nextAlarm.triggerAt.getDay()].toUpperCase()
+    : null;
+  const nextTriggerFormatted = nextAlarm
+    ? formatTime12(nextAlarm.alarm.time)
+    : null;
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.brand}>ATECH ALARM</Text>
-          <Text style={styles.versionText}>v{appInfo.version}</Text>
+      {/* Minimal Instrument Header */}
+      <View style={styles.topBar}>
+        <View style={styles.brandRow}>
+          <View
+            style={[
+              styles.statusLed,
+              enabledCount > 0 ? styles.ledArmed : styles.ledIdle,
+            ]}
+          />
+          <Text style={styles.brand}>ATECH</Text>
+          <Text style={styles.versionCode}>v{appInfo.version}</Text>
         </View>
+
         <Pressable
-          style={styles.shieldHeaderBtn}
+          style={({ pressed }) => [
+            styles.guardsBtn,
+            pressed && styles.guardsBtnPressed,
+          ]}
           onPress={() => router.push('/onboarding')}
           accessibilityLabel="Permissions and protections setup"
         >
-          <Ionicons name="shield-checkmark-outline" size={18} color={COLORS.accent} />
-          <Text style={styles.shieldHeaderText}>Guards</Text>
+          <View
+            style={[
+              styles.guardDot,
+              guardsActive !== null && guardsActive >= 4
+                ? styles.guardDotOk
+                : styles.guardDotWarn,
+            ]}
+          />
+          <Text style={styles.guardsBtnText}>
+            GUARDS{guardsActive !== null ? ` ${guardsActive}/6` : ''}
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={13}
+            color={COLORS.textMuted}
+          />
         </Pressable>
       </View>
 
-      <View style={styles.countdownCard}>
-        <View style={styles.countdownIcon}>
-          <Ionicons
-            name={nextAlarm ? 'alarm' : 'moon-outline'}
-            size={28}
-            color={nextAlarm ? COLORS.accent : COLORS.textMuted}
-          />
-        </View>
-        <View style={styles.countdownBody}>
-          <Text style={styles.countdownLabel}>
-            {nextAlarm ? 'NEXT ALARM IN' : 'NO ACTIVE ALARMS'}
-          </Text>
-          <Text style={styles.countdownValue}>
-            {nextAlarm ? formatCountdown(nextAlarm.triggerAt, now) : 'All off'}
-          </Text>
-          {nextAlarm ? (
-            <Text style={styles.countdownSub} numberOfLines={1}>
-              {nextAlarm.alarm.label} •{' '}
-              {formatTime12(nextAlarm.alarm.time).timeText}{' '}
-              {formatTime12(nextAlarm.alarm.time).period}
-            </Text>
+      {/* Typographic Hero Readout */}
+      <View style={styles.heroSection}>
+        <Text style={styles.heroKicker}>
+          {nextAlarm ? 'NEXT ALARM IN' : 'SYSTEM STANDBY'}
+        </Text>
+        <Text style={styles.heroCountdown}>
+          {nextAlarm ? formatCountdown(nextAlarm.triggerAt, now) : 'OFF'}
+        </Text>
+
+        <View style={styles.heroMetaRow}>
+          {nextAlarm && nextTriggerFormatted ? (
+            <>
+              <Text style={styles.heroMetaPrimary}>
+                {nextTriggerDay} {nextTriggerFormatted.timeText}{' '}
+                {nextTriggerFormatted.period}
+              </Text>
+              <Text style={styles.heroMetaDot}>·</Text>
+              <Text style={styles.heroMetaSecondary} numberOfLines={1}>
+                {nextAlarm.alarm.label}
+              </Text>
+            </>
           ) : (
-            <Text style={styles.countdownSub}>
-              Tap + to schedule a challenge alarm
+            <Text style={styles.heroMetaSecondary}>
+              No armed alarms scheduled
             </Text>
           )}
         </View>
       </View>
 
+      <View style={styles.divider} />
+
+      {/* Alarms List */}
       <FlatList
         data={alarms}
         keyExtractor={(item) => item.id}
-        renderItem={renderAlarmCard}
+        renderItem={renderAlarmRow}
         contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          alarms.length > 0 ? (
+            <View style={styles.listHeaderRow}>
+              <Text style={styles.listHeaderLabel}>
+                ALARMS ({enabledCount}/{alarms.length})
+              </Text>
+              <Text style={styles.listHeaderHint}>HOLD TO TEST</Text>
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="alarm-outline" size={52} color={COLORS.textMuted} />
-            <Text style={styles.emptyTitle}>No alarms yet</Text>
+            <Text style={styles.emptyDigits}>00:00</Text>
+            <Text style={styles.emptyTitle}>No alarms configured</Text>
             <Text style={styles.emptySubtitle}>
-              Create an anti-shutdown alarm with a Math, Shake, Barcode, or Typing
-              mission.
+              Tap + to arm a challenge alarm with max-volume lock and
+              anti-shutdown protection.
             </Text>
           </View>
         }
-        ListFooterComponent={
-          alarms.length > 0 ? (
-            <Text style={styles.tipText}>
-              Tip: Long-press any alarm card to preview its ringing screen.
-            </Text>
-          ) : undefined
-        }
       />
 
+      {/* Tactile Hardware FAB */}
       <Pressable
-        style={styles.fab}
+        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
         onPress={() => router.push('/edit-alarm')}
         accessibilityLabel="Create new alarm"
       >
-        <Ionicons name="add" size={32} color={COLORS.white} />
+        <Ionicons name="add" size={30} color={COLORS.white} />
       </Pressable>
     </SafeAreaView>
   );
@@ -196,7 +271,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -204,187 +279,247 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.md,
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusLed: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  ledArmed: {
+    backgroundColor: COLORS.accent,
+  },
+  ledIdle: {
+    backgroundColor: COLORS.textMuted,
+  },
   brand: {
-    fontSize: 22,
+    fontSize: 15,
     fontWeight: '900',
-    letterSpacing: 1.5,
+    letterSpacing: 3,
     color: COLORS.textPrimary,
   },
-  versionText: {
-    fontSize: 12,
+  versionCode: {
+    fontSize: 11,
+    fontWeight: '600',
     color: COLORS.textMuted,
-    marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
-  shieldHeaderBtn: {
+  guardsBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: RADIUS.full,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  shieldHeaderText: {
-    color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: '800',
+  guardsBtnPressed: {
+    backgroundColor: COLORS.surfacePressed,
   },
-  countdownCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    marginHorizontal: SPACING.lg,
-    marginBottom: SPACING.md,
-    padding: SPACING.lg,
-    borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  guardDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
-  countdownIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+  guardDotOk: {
+    backgroundColor: COLORS.success,
   },
-  countdownBody: {
-    flex: 1,
+  guardDotWarn: {
+    backgroundColor: COLORS.warning,
   },
-  countdownLabel: {
+  guardsBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 1.1,
-    color: COLORS.textMuted,
-  },
-  countdownValue: {
-    fontSize: 28,
-    fontWeight: '900',
+    letterSpacing: 1.2,
     color: COLORS.textPrimary,
-    marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
-  countdownSub: {
+  heroSection: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.lg,
+  },
+  heroKicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 2,
+    color: COLORS.textMuted,
+    marginBottom: 4,
+  },
+  heroCountdown: {
+    fontSize: 58,
+    fontWeight: '300',
+    letterSpacing: -2,
+    color: COLORS.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  heroMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  heroMetaPrimary: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.accent,
+    letterSpacing: 0.6,
+    fontVariant: ['tabular-nums'],
+  },
+  heroMetaDot: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+  },
+  heroMetaSecondary: {
     fontSize: 13,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    flex: 1,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.border,
   },
   listContent: {
     paddingHorizontal: SPACING.lg,
-    paddingBottom: 110,
-    gap: SPACING.md,
+    paddingTop: SPACING.md,
+    paddingBottom: 116,
+    gap: 10,
   },
-  card: {
+  listHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  listHeaderLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.8,
+    color: COLORS.textMuted,
+  },
+  listHeaderHint: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    color: COLORS.textMuted,
+  },
+  alarmRow: {
+    flexDirection: 'row',
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
+    overflow: 'hidden',
   },
-  cardDisabled: {
-    opacity: 0.55,
+  alarmRowDisabled: {
+    opacity: 0.52,
   },
-  cardTopRow: {
+  alarmRowPressed: {
+    backgroundColor: COLORS.surfaceElevated,
+  },
+  activeRail: {
+    width: 3,
+  },
+  activeRailOn: {
+    backgroundColor: COLORS.accent,
+  },
+  activeRailOff: {
+    backgroundColor: COLORS.border,
+  },
+  alarmContent: {
+    flex: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  alarmTopLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  timeRow: {
+  timeCluster: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 6,
   },
-  timeText: {
-    fontSize: 40,
-    fontWeight: '800',
+  timeDigits: {
+    fontSize: 44,
+    fontWeight: '300',
+    letterSpacing: -1.5,
     color: COLORS.textPrimary,
     fontVariant: ['tabular-nums'],
   },
-  periodText: {
-    fontSize: 18,
-    fontWeight: '700',
+  periodLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 1,
     color: COLORS.accent,
   },
-  mutedText: {
+  digitsMuted: {
     color: COLORS.textMuted,
   },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  alarmBottomLine: {
+    gap: 3,
   },
-  labelText: {
+  alarmLabel: {
     fontSize: 14,
-    color: COLORS.textSecondary,
     fontWeight: '600',
-  },
-  badgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginTop: 4,
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceElevated,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '700',
     color: COLORS.textPrimary,
   },
-  shieldBadge: {
-    backgroundColor: COLORS.successSoft,
+  textDim: {
+    color: COLORS.textSecondary,
   },
-  shieldText: {
-    color: COLORS.success,
+  specText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+    color: COLORS.textMuted,
   },
   emptyState: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 64,
+    paddingVertical: 72,
     paddingHorizontal: SPACING.lg,
-    gap: SPACING.sm,
+    gap: 8,
+  },
+  emptyDigits: {
+    fontSize: 56,
+    fontWeight: '200',
+    letterSpacing: -2,
+    color: COLORS.borderStrong,
+    fontVariant: ['tabular-nums'],
   },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 17,
+    fontWeight: '700',
     color: COLORS.textPrimary,
-    marginTop: SPACING.sm,
+    marginTop: 4,
   },
   emptySubtitle: {
-    fontSize: 14,
+    fontSize: 13,
     color: COLORS.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
-  },
-  tipText: {
-    fontSize: 12,
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    marginTop: SPACING.sm,
+    maxWidth: 280,
   },
   fab: {
     position: 'absolute',
     right: SPACING.lg,
     bottom: SPACING.xl,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 8,
-    shadowColor: COLORS.accent,
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  fabPressed: {
+    transform: [{ scale: 0.94 }],
+    opacity: 0.9,
   },
 });
