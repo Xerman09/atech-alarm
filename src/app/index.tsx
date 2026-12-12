@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AlarmEngine } from '../../modules/alarm-engine';
+import { QuickNapBar } from '@/components/QuickNapBar';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { useAlarms } from '@/hooks/useAlarms';
 import { alarmService } from '@/services/alarmService';
@@ -239,6 +240,9 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.divider} />
+
+      {/* One-Tap Power Nap Strip */}
+      <QuickNapBar />
 
       {/* Alarms List */}
       <FlatList
