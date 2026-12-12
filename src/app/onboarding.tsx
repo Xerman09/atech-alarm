@@ -30,6 +30,7 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const [status, setStatus] = useState<ProtectionStatus>(INITIAL_STATUS);
   const [disclosureVisible, setDisclosureVisible] = useState(false);
+  const [helpVisible, setHelpVisible] = useState(false);
 
   const packageUri = `package:${getAppVersionInfo().applicationId}`;
 
@@ -218,10 +219,79 @@ export default function OnboardingScreen() {
             ))}
           </View>
 
+          <Pressable
+            style={({ pressed }) => [
+              styles.helpCard,
+              pressed && styles.rowPressed,
+            ]}
+            onPress={() => setHelpVisible(true)}
+          >
+            <View style={styles.rowBody}>
+              <Text style={styles.helpKicker}>ANDROID 13+ SIDELOAD HELP</Text>
+              <Text style={styles.rowTitle}>
+                Blocked or &ldquo;Restricted setting&rdquo;?
+              </Text>
+              <Text style={styles.rowDesc}>
+                Step-by-step fix for Play Protect &amp; Restricted Accessibility
+                settings.
+              </Text>
+            </View>
+            <Text style={styles.helpAction}>GUIDE →</Text>
+          </Pressable>
+
           <Pressable style={styles.doneBtn} onPress={handleFinish}>
             <Text style={styles.doneBtnText}>DONE</Text>
           </Pressable>
         </ScrollView>
+
+        <Modal
+          visible={helpVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setHelpVisible(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalKicker}>SIDELOAD &amp; RESTRICTED SETTINGS</Text>
+              <Text style={styles.modalTitle}>Unlock Power Menu Blocker</Text>
+              <Text style={styles.modalBody}>
+                Android 13+ locks Accessibility for APKs installed outside the
+                Play Store. To unlock it:
+              </Text>
+              <Text style={styles.modalList}>
+                1. Tap &ldquo;Open App Info&rdquo; below.{'\n'}
+                2. Tap the ⋮ menu (top-right corner).{'\n'}
+                3. Tap &ldquo;Allow restricted settings&rdquo; and confirm your PIN.{'\n'}
+                4. Return here and enable Power Menu Blocker.
+              </Text>
+              <Text style={styles.modalBody}>
+                If Play Protect blocks future in-app updates, tap &ldquo;More
+                details → Install anyway&rdquo;.
+              </Text>
+
+              <View style={styles.modalActions}>
+                <Pressable
+                  style={styles.modalCancel}
+                  onPress={() => setHelpVisible(false)}
+                >
+                  <Text style={styles.modalCancelText}>CLOSE</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.modalAccept}
+                  onPress={() => {
+                    setHelpVisible(false);
+                    void openAndroidIntent(
+                      'android.settings.APPLICATION_DETAILS_SETTINGS',
+                      packageUri
+                    );
+                  }}
+                >
+                  <Text style={styles.modalAcceptText}>OPEN APP INFO</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
 
         <Modal
           visible={disclosureVisible}
@@ -384,6 +454,29 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: RADIUS.md,
     alignItems: 'center',
+  },
+  helpCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    padding: 16,
+  },
+  helpKicker: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.6,
+    color: COLORS.accent,
+    marginBottom: 3,
+  },
+  helpAction: {
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+    color: COLORS.textPrimary,
   },
   doneBtnText: {
     color: COLORS.black,

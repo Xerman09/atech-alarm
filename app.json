@@ -2,18 +2,18 @@
   "expo": {
     "name": "Atech Alarm",
     "slug": "atech-alarm",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "atechalarm",
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.atech.alarm",
-      "buildNumber": "6"
+      "buildNumber": "7"
     },
     "android": {
       "package": "com.atech.alarm",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
