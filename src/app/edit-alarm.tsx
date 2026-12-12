@@ -34,6 +34,7 @@ const CHALLENGE_TYPES: ChallengeType[] = [
   'RANDOM',
   'MATH',
   'MEMORY',
+  'STEPS',
   'SHAKE',
   'BARCODE',
   'TYPING',

@@ -4,6 +4,7 @@ export type ChallengeType =
   | 'BARCODE'
   | 'TYPING'
   | 'MEMORY'
+  | 'STEPS'
   | 'RANDOM'
   | 'NONE';
 

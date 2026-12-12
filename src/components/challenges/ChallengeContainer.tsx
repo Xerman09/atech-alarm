@@ -7,6 +7,7 @@ import { JumpscareOverlay } from '@/components/challenges/JumpscareOverlay';
 import { MathChallenge } from '@/components/challenges/MathChallenge';
 import { MemoryGridChallenge } from '@/components/challenges/MemoryGridChallenge';
 import { ShakeChallenge } from '@/components/challenges/ShakeChallenge';
+import { StepCounterChallenge } from '@/components/challenges/StepCounterChallenge';
 import { TypingChallenge } from '@/components/challenges/TypingChallenge';
 import type { Alarm, ChallengeType } from '@/types/alarm';
 import { CHALLENGE_META } from '@/utils/alarmTime';
@@ -29,7 +30,7 @@ export function ChallengeContainer({
   // When alarm is set to RANDOM, roll a concrete mission once when the challenge starts
   const resolvedChallengeType = useMemo<ChallengeType>(() => {
     if (alarm.challengeType !== 'RANDOM') return alarm.challengeType;
-    const pool: ChallengeType[] = ['MATH', 'MEMORY', 'SHAKE', 'TYPING'];
+    const pool: ChallengeType[] = ['MATH', 'MEMORY', 'STEPS', 'SHAKE', 'TYPING'];
     if (alarm.barcodeTarget?.trim()) {
       pool.push('BARCODE');
     }
@@ -99,6 +100,11 @@ export function ChallengeContainer({
           />
         ) : resolvedChallengeType === 'MEMORY' ? (
           <MemoryGridChallenge
+            difficulty={alarm.challengeDifficulty}
+            onComplete={onComplete}
+          />
+        ) : resolvedChallengeType === 'STEPS' ? (
+          <StepCounterChallenge
             difficulty={alarm.challengeDifficulty}
             onComplete={onComplete}
           />

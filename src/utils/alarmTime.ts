@@ -44,6 +44,12 @@ export const CHALLENGE_META: Record<
     description: 'Repeat the flashing sequence of tiles in exact order.',
     icon: 'grid-outline',
   },
+  STEPS: {
+    label: 'Walk / Steps',
+    shortLabel: 'Steps',
+    description: 'Get out of bed and walk 15–50 real steps.',
+    icon: 'footsteps-outline',
+  },
   RANDOM: {
     label: 'Random Mission',
     shortLabel: 'Random',
