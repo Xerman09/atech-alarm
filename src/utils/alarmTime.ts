@@ -38,6 +38,12 @@ export const CHALLENGE_META: Record<
     description: 'Transcribe a sentence character-for-character with paste disabled.',
     icon: 'keypad-outline',
   },
+  MEMORY: {
+    label: 'Memory Grid',
+    shortLabel: 'Memory',
+    description: 'Repeat the flashing sequence of tiles in exact order.',
+    icon: 'grid-outline',
+  },
   RANDOM: {
     label: 'Random Mission',
     shortLabel: 'Random',

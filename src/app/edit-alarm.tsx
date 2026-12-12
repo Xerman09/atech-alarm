@@ -33,6 +33,7 @@ import {
 const CHALLENGE_TYPES: ChallengeType[] = [
   'RANDOM',
   'MATH',
+  'MEMORY',
   'SHAKE',
   'BARCODE',
   'TYPING',
