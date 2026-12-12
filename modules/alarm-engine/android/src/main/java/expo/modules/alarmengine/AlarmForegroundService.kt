@@ -55,6 +55,14 @@ class AlarmForegroundService : Service() {
       }
     }
   }
+  private val escalationRunnable = Runnable {
+    if (AlarmStateStore.isCurrentlyRinging(this@AlarmForegroundService) &&
+      activeSoundUri != "extreme_loud"
+    ) {
+      activeSoundUri = "extreme_loud"
+      startAlarmAudio()
+    }
+  }
 
   private val volumeLockReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -93,6 +101,7 @@ class AlarmForegroundService : Service() {
     acquireWakeLock()
     registerVolumeLock()
     startAlarmAudio()
+    scheduleAudioEscalation()
     startVibration()
     launchRingingActivity(alarmId)
 
@@ -203,6 +212,12 @@ class AlarmForegroundService : Service() {
     }
     volumeWatchdogHandler.removeCallbacks(volumeWatchdogRunnable)
     volumeWatchdogHandler.post(volumeWatchdogRunnable)
+  }
+
+  private fun scheduleAudioEscalation() {
+    volumeWatchdogHandler.removeCallbacks(escalationRunnable)
+    // Escalate to MAX OVERDRIVE after 60 seconds if alarm is still un-dismissed
+    volumeWatchdogHandler.postDelayed(escalationRunnable, 60_000L)
   }
 
   private fun startAlarmAudio() {
@@ -377,6 +392,7 @@ class AlarmForegroundService : Service() {
   private fun stopAlarmPlayback() {
     AlarmStateStore.setRingingState(this, false, null, null, false)
     volumeWatchdogHandler.removeCallbacks(volumeWatchdogRunnable)
+    volumeWatchdogHandler.removeCallbacks(escalationRunnable)
     stopMediaPlayer()
     vibrator?.cancel()
     if (volumeLockReceiverRegistered) {
