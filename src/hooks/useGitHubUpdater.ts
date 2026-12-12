@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import semver from 'semver';
@@ -47,6 +47,7 @@ export function useGitHubUpdater() {
   const [modalVisible, setModalVisible] = useState(false);
 
   const downloadResumableRef = useRef<FileSystem.DownloadResumable | null>(null);
+  const lastCheckAtRef = useRef<number>(0);
 
   const checkForUpdates = useCallback(async (manual = false) => {
     // Architectural Constraint #3: Never block an active alarm
@@ -54,6 +55,12 @@ export function useGitHubUpdater() {
       setModalVisible(false);
       return;
     }
+
+    const now = Date.now();
+    if (!manual && now - lastCheckAtRef.current < 60_000) {
+      return;
+    }
+    lastCheckAtRef.current = now;
 
     const { version: currentVersion, githubOwner, githubRepo } = getAppVersionInfo();
     setStatus('checking');
@@ -65,6 +72,7 @@ export function useGitHubUpdater() {
         {
           headers: {
             Accept: 'application/vnd.github+json',
+            'Cache-Control': 'no-cache',
           },
         }
       );
@@ -194,6 +202,12 @@ export function useGitHubUpdater() {
 
   useEffect(() => {
     void checkForUpdates(false);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void checkForUpdates(false);
+      }
+    });
+    return () => sub.remove();
   }, [checkForUpdates]);
 
   return {
