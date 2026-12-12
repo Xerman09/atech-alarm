@@ -16,6 +16,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { AlarmEngine } from '../../modules/alarm-engine';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
 import { alarmService } from '@/services/alarmService';
 import { alarmStorage } from '@/services/storage';
@@ -532,7 +533,18 @@ export default function EditAlarmScreen() {
             <View style={styles.rowDivider} />
 
             <View style={styles.groupRowStacked}>
-              <Text style={styles.rowLabel}>Alarm Tone</Text>
+              <View style={styles.toneHeaderRow}>
+                <Text style={styles.rowLabel}>Alarm Tone</Text>
+                <Pressable
+                  style={styles.previewToneBtn}
+                  onPress={() => {
+                    void AlarmEngine.previewTone(soundUri);
+                  }}
+                >
+                  <Ionicons name="volume-high-outline" size={14} color={COLORS.accent} />
+                  <Text style={styles.previewToneText}>PREVIEW 2S</Text>
+                </Pressable>
+              </View>
               <View style={styles.toneChips}>
                 {RINGTONE_OPTIONS.map((option) => {
                   const selected = soundUri === option.id;
@@ -1144,6 +1156,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+  },
+  toneHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  previewToneBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.xs,
+    backgroundColor: COLORS.accentSoft,
+    borderWidth: 1,
+    borderColor: COLORS.accentBorder,
+  },
+  previewToneText: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+    color: COLORS.accent,
   },
   toneChip: {
     paddingHorizontal: 12,

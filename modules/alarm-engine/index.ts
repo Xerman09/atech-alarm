@@ -42,6 +42,7 @@ export interface NativeAlarmEngineInterface {
   requestDeviceAdmin(): Promise<boolean>;
   setIosAppRemovalBlocked(blocked: boolean): Promise<boolean>;
   playJumpscareSound(): Promise<boolean>;
+  previewTone(soundUri: string): Promise<boolean>;
 }
 
 const NativeAlarmEngine =
@@ -110,5 +111,9 @@ export const AlarmEngine: NativeAlarmEngineInterface = {
   async playJumpscareSound() {
     if (!NativeAlarmEngine) return false;
     return NativeAlarmEngine.playJumpscareSound();
+  },
+  async previewTone(soundUri) {
+    if (!NativeAlarmEngine) return false;
+    return NativeAlarmEngine.previewTone(soundUri);
   },
 };

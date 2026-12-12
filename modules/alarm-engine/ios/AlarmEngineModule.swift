@@ -136,6 +136,13 @@ public class AlarmEngineModule: Module {
       }
       return true
     }
+
+    AsyncFunction("previewTone") { (_: String) -> Bool in
+      DispatchQueue.main.async {
+        AudioServicesPlaySystemSound(1005)
+      }
+      return true
+    }
   }
 
   private func startBackgroundAlarmAudio() {

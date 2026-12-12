@@ -9,6 +9,9 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -222,6 +225,100 @@ class AlarmEngineModule : Module() {
         playSynthesizedJumpscare(context)
       }.start()
       true
+    }
+
+    AsyncFunction("previewTone") { soundUri: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      Thread {
+        playTonePreview(context, soundUri)
+      }.start()
+      true
+    }
+  }
+
+  private fun playTonePreview(context: Context, toneId: String) {
+    try {
+      val isCustomFile = toneId.startsWith("file://") || toneId.startsWith("content://")
+      if (isCustomFile || toneId == "default_alarm") {
+        val uri = if (isCustomFile) {
+          Uri.parse(toneId)
+        } else {
+          RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        }
+        val mp = MediaPlayer().apply {
+          setAudioAttributes(
+            AudioAttributes.Builder()
+              .setUsage(AudioAttributes.USAGE_ALARM)
+              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+              .build()
+          )
+          setDataSource(context, uri)
+          prepare()
+          start()
+        }
+        Thread.sleep(2000L)
+        mp.stop()
+        mp.release()
+        return
+      }
+
+      val sampleRate = 44100
+      val durationSec = 1.8
+      val numSamples = (sampleRate * durationSec).toInt()
+      val pcm = ShortArray(numSamples)
+      for (i in 0 until numSamples) {
+        val t = i.toDouble() / sampleRate
+        val sample = when (toneId) {
+          "extreme_loud" -> {
+            val sweep = 1800.0 + 1250.0 * sin(2.0 * PI * 3.125 * t)
+            val h1 = if (sin(2.0 * PI * sweep * t) >= 0.0) 1.0 else -1.0
+            val h2 = if (sin(2.0 * PI * (sweep * 1.414) * t) >= 0.0) 1.0 else -1.0
+            ((h1 * 0.65 + h2 * 0.55) * 0.85).coerceIn(-1.0, 1.0)
+          }
+          "emergency_siren" -> {
+            val freq = 950.0 + 750.0 * sin(2.0 * PI * 1.25 * t)
+            (sin(2.0 * PI * freq * t) * 0.9).coerceIn(-1.0, 1.0)
+          }
+          "radar_pulse" -> {
+            val gate = if ((t % 0.4) < 0.22) 1.0 else 0.0
+            ((sin(2.0 * PI * 2400.0 * t) + 0.6 * sin(2.0 * PI * 3100.0 * t)) * gate * 0.8)
+              .coerceIn(-1.0, 1.0)
+          }
+          else -> {
+            val gate = if ((t % 0.16) < 0.09) 1.0 else 0.15
+            ((sin(2.0 * PI * 1950.0 * t) + sin(2.0 * PI * 2760.0 * t)) * gate * 0.8)
+              .coerceIn(-1.0, 1.0)
+          }
+        }
+        pcm[i] = (sample * Short.MAX_VALUE).toInt().toShort()
+      }
+
+      val track = AudioTrack.Builder()
+        .setAudioAttributes(
+          AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        )
+        .setAudioFormat(
+          AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setSampleRate(sampleRate)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+            .build()
+        )
+        .setTransferMode(AudioTrack.MODE_STATIC)
+        .setBufferSizeInBytes(pcm.size * 2)
+        .build()
+
+      track.write(pcm, 0, pcm.size)
+      track.play()
+      Thread.sleep((durationSec * 1000).toLong() + 100L)
+      track.stop()
+      track.release()
+    } catch (_: Exception) {
+      // Ignore preview audio failures
     }
   }
 
