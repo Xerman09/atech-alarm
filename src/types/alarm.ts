@@ -34,7 +34,7 @@ export const DEFAULT_ALARM_VALUES: Omit<Alarm, 'id'> = {
   time: '07:00',
   days: [1, 2, 3, 4, 5],
   enabled: true,
-  soundUri: 'default_alarm',
+  soundUri: 'extreme_loud',
   volume: 1.0,
   snoozeCount: 0,
   maxSnoozes: 2,

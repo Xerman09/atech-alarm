@@ -3,10 +3,11 @@ import type { Alarm, ChallengeType } from '@/types/alarm';
 export const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 export const RINGTONE_OPTIONS = [
-  { id: 'default_alarm', label: 'Classic Alarm' },
+  { id: 'extreme_loud', label: 'MAX OVERDRIVE (Too Loud)' },
   { id: 'emergency_siren', label: 'Emergency Siren' },
   { id: 'radar_pulse', label: 'Radar Pulse' },
   { id: 'brutal_bell', label: 'Brutal Bell' },
+  { id: 'default_alarm', label: 'System Default' },
 ] as const;
 
 export const CHALLENGE_META: Record<

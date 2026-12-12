@@ -10,9 +10,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -23,6 +26,8 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
+import kotlin.math.PI
+import kotlin.math.sin
 
 class AlarmForegroundService : Service() {
   companion object {
@@ -34,10 +39,13 @@ class AlarmForegroundService : Service() {
   }
 
   private var mediaPlayer: MediaPlayer? = null
+  private var audioTrack: AudioTrack? = null
+  private var loudnessEnhancer: LoudnessEnhancer? = null
   private var wakeLock: PowerManager.WakeLock? = null
   private var vibrator: Vibrator? = null
   private var volumeLockReceiverRegistered = false
   private var antiShutdownEnabled = true
+  private var activeSoundUri = "extreme_loud"
   private val volumeWatchdogHandler = Handler(Looper.getMainLooper())
   private val volumeWatchdogRunnable = object : Runnable {
     override fun run() {
@@ -74,6 +82,7 @@ class AlarmForegroundService : Service() {
       ?: "Wake Up"
     antiShutdownEnabled = intent?.getBooleanExtra(AlarmScheduler.EXTRA_ANTI_SHUTDOWN, true)
       ?: AlarmStateStore.isActiveAntiShutdownEnabled(this)
+    activeSoundUri = intent?.getStringExtra(AlarmScheduler.EXTRA_SOUND_URI) ?: "extreme_loud"
 
     AlarmStateStore.setRingingState(this, true, alarmId, label, antiShutdownEnabled)
 
@@ -201,6 +210,12 @@ class AlarmForegroundService : Service() {
     // Always force maximum alarm volume even if the user lowered or muted it
     forceMaxAlarmVolume()
 
+    if (activeSoundUri != "default_alarm") {
+      if (startSynthesizedLoudAlarm(activeSoundUri)) {
+        return
+      }
+    }
+
     val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
       ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
       ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -217,10 +232,90 @@ class AlarmForegroundService : Service() {
         setVolume(1.0f, 1.0f)
         isLooping = true
         prepare()
+        attachLoudnessBoost(audioSessionId, 1200)
         start()
       }
     } catch (_: Exception) {
       // Fallback: keep service alive with vibration even if default ringtone URI is unavailable
+    }
+  }
+
+  private fun attachLoudnessBoost(audioSessionId: Int, gainMb: Int) {
+    try {
+      loudnessEnhancer?.release()
+      loudnessEnhancer = LoudnessEnhancer(audioSessionId).apply {
+        setTargetGain(gainMb)
+        enabled = true
+      }
+    } catch (_: Exception) {
+      // Some devices disallow LoudnessEnhancer on certain sessions; ignore safely
+    }
+  }
+
+  private fun startSynthesizedLoudAlarm(toneId: String): Boolean {
+    return try {
+      val sampleRate = 44100
+      val durationSec = 1.6
+      val numSamples = (sampleRate * durationSec).toInt()
+      val pcm = ShortArray(numSamples)
+
+      for (i in 0 until numSamples) {
+        val t = i.toDouble() / sampleRate
+        val sample = when (toneId) {
+          "extreme_loud" -> {
+            // Piercing dual-tone nuclear airhorn + rapid klaxon sweep (maximum RMS loudness)
+            val sweep = 1800.0 + 1250.0 * sin(2.0 * PI * 3.125 * t)
+            val horn1 = if (sin(2.0 * PI * sweep * t) >= 0.0) 1.0 else -1.0
+            val horn2 = if (sin(2.0 * PI * (sweep * 1.414) * t) >= 0.0) 1.0 else -1.0
+            val pulse = if (((t * 6.25).toInt() % 2) == 0) 1.0 else 0.72
+            ((horn1 * 0.65 + horn2 * 0.55) * pulse).coerceIn(-1.0, 1.0)
+          }
+          "emergency_siren" -> {
+            val freq = 950.0 + 750.0 * sin(2.0 * PI * 1.25 * t)
+            (sin(2.0 * PI * freq * t) * 1.8).coerceIn(-1.0, 1.0)
+          }
+          "radar_pulse" -> {
+            val gate = if ((t % 0.4) < 0.22) 1.0 else 0.0
+            val s = sin(2.0 * PI * 2400.0 * t) + 0.6 * sin(2.0 * PI * 3100.0 * t)
+            (s * gate * 1.5).coerceIn(-1.0, 1.0)
+          }
+          else -> {
+            // brutal_bell
+            val gate = if ((t % 0.16) < 0.09) 1.0 else 0.15
+            val s = sin(2.0 * PI * 1950.0 * t) + sin(2.0 * PI * 2760.0 * t)
+            (s * gate * 1.4).coerceIn(-1.0, 1.0)
+          }
+        }
+        pcm[i] = (sample * Short.MAX_VALUE).toInt().toShort()
+      }
+
+      val track = AudioTrack.Builder()
+        .setAudioAttributes(
+          AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        )
+        .setAudioFormat(
+          AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setSampleRate(sampleRate)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+            .build()
+        )
+        .setTransferMode(AudioTrack.MODE_STATIC)
+        .setBufferSizeInBytes(pcm.size * 2)
+        .build()
+
+      track.write(pcm, 0, pcm.size)
+      track.setLoopPoints(0, numSamples, -1)
+      track.setVolume(1.0f)
+      attachLoudnessBoost(track.audioSessionId, if (toneId == "extreme_loud") 1800 else 1400)
+      track.play()
+      audioTrack = track
+      true
+    } catch (_: Exception) {
+      false
     }
   }
 
@@ -257,6 +352,19 @@ class AlarmForegroundService : Service() {
   }
 
   private fun stopMediaPlayer() {
+    try {
+      loudnessEnhancer?.release()
+    } catch (_: Exception) {
+    } finally {
+      loudnessEnhancer = null
+    }
+    try {
+      audioTrack?.stop()
+      audioTrack?.release()
+    } catch (_: Exception) {
+    } finally {
+      audioTrack = null
+    }
     try {
       mediaPlayer?.stop()
       mediaPlayer?.release()
