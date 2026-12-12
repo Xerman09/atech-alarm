@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
@@ -7,7 +7,7 @@ import { JumpscareOverlay } from '@/components/challenges/JumpscareOverlay';
 import { MathChallenge } from '@/components/challenges/MathChallenge';
 import { ShakeChallenge } from '@/components/challenges/ShakeChallenge';
 import { TypingChallenge } from '@/components/challenges/TypingChallenge';
-import type { Alarm } from '@/types/alarm';
+import type { Alarm, ChallengeType } from '@/types/alarm';
 import { CHALLENGE_META } from '@/utils/alarmTime';
 
 interface ChallengeContainerProps {
@@ -24,6 +24,16 @@ export function ChallengeContainer({
 }: ChallengeContainerProps) {
   const [jumpscareVisible, setJumpscareVisible] = useState(false);
   const isHardmode = alarm.challengeDifficulty === 4;
+
+  // When alarm is set to RANDOM, roll a concrete mission once when the challenge starts
+  const resolvedChallengeType = useMemo<ChallengeType>(() => {
+    if (alarm.challengeType !== 'RANDOM') return alarm.challengeType;
+    const pool: ChallengeType[] = ['MATH', 'SHAKE', 'TYPING'];
+    if (alarm.barcodeTarget?.trim()) {
+      pool.push('BARCODE');
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }, [alarm.id, alarm.challengeType, alarm.barcodeTarget]);
 
   // Strictly block Android hardware back button while a wake-up challenge is active
   useEffect(() => {
@@ -54,7 +64,7 @@ export function ChallengeContainer({
     return () => clearTimeout(timer);
   }, [alarm.id, alarm.jumpscareEnabled, alarm.challengeType, isHardmode]);
 
-  const meta = CHALLENGE_META[alarm.challengeType];
+  const meta = CHALLENGE_META[resolvedChallengeType];
 
   return (
     <View style={styles.container}>
@@ -68,6 +78,7 @@ export function ChallengeContainer({
           <Text
             style={[styles.badgeText, isHardmode && styles.badgeTextHardmode]}
           >
+            {alarm.challengeType === 'RANDOM' ? 'RANDOM · ' : ''}
             {meta.label}
             {isHardmode ? ' · HARDMODE' : ` · L${alarm.challengeDifficulty}`}
           </Text>
@@ -80,22 +91,22 @@ export function ChallengeContainer({
       </View>
 
       <View style={styles.body}>
-        {alarm.challengeType === 'MATH' ? (
+        {resolvedChallengeType === 'MATH' ? (
           <MathChallenge
             difficulty={alarm.challengeDifficulty}
             onComplete={onComplete}
           />
-        ) : alarm.challengeType === 'SHAKE' ? (
+        ) : resolvedChallengeType === 'SHAKE' ? (
           <ShakeChallenge
             difficulty={alarm.challengeDifficulty}
             onComplete={onComplete}
           />
-        ) : alarm.challengeType === 'BARCODE' ? (
+        ) : resolvedChallengeType === 'BARCODE' ? (
           <BarcodeChallenge
             barcodeTarget={alarm.barcodeTarget}
             onComplete={onComplete}
           />
-        ) : alarm.challengeType === 'TYPING' ? (
+        ) : resolvedChallengeType === 'TYPING' ? (
           <TypingChallenge
             difficulty={alarm.challengeDifficulty}
             onComplete={onComplete}

@@ -38,6 +38,12 @@ export const CHALLENGE_META: Record<
     description: 'Transcribe a sentence character-for-character with paste disabled.',
     icon: 'keypad-outline',
   },
+  RANDOM: {
+    label: 'Random Mission',
+    shortLabel: 'Random',
+    description: 'Picks a surprise mission (Math, Shake, Typing, or Barcode) when the alarm rings.',
+    icon: 'shuffle-outline',
+  },
   NONE: {
     label: 'No Challenge',
     shortLabel: 'None',

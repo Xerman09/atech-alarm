@@ -1,4 +1,4 @@
-export type ChallengeType = 'MATH' | 'SHAKE' | 'BARCODE' | 'TYPING' | 'NONE';
+export type ChallengeType = 'MATH' | 'SHAKE' | 'BARCODE' | 'TYPING' | 'RANDOM' | 'NONE';
 
 export type ChallengeDifficulty = 1 | 2 | 3 | 4;
 

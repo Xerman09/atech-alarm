@@ -31,6 +31,7 @@ import {
 } from '@/utils/alarmTime';
 
 const CHALLENGE_TYPES: ChallengeType[] = [
+  'RANDOM',
   'MATH',
   'SHAKE',
   'BARCODE',
