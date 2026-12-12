@@ -2,18 +2,18 @@
   "expo": {
     "name": "Brutal Alarm",
     "slug": "atech-alarm",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "atechalarm",
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.atech.alarm",
-      "buildNumber": "15"
+      "buildNumber": "16"
     },
     "android": {
       "package": "com.atech.alarm",
-      "versionCode": 15,
+      "versionCode": 16,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],

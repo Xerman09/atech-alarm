@@ -85,21 +85,13 @@ class AlarmEngineModule : Module() {
 
     AsyncFunction("stopAlarm") {
       val context = appContext.reactContext ?: return@AsyncFunction false
-      val stopIntent = Intent(context, AlarmForegroundService::class.java).apply {
-        action = AlarmForegroundService.ACTION_STOP
-      }
-      context.startService(stopIntent)
-      AlarmStateStore.setRingingState(context, false, null, null, false)
+      AlarmForegroundService.stopImmediately(context)
       true
     }
 
     AsyncFunction("snoozeAlarm") { alarmId: String, snoozeMinutes: Int, label: String ->
       val context = appContext.reactContext ?: return@AsyncFunction false
-      val stopIntent = Intent(context, AlarmForegroundService::class.java).apply {
-        action = AlarmForegroundService.ACTION_STOP
-      }
-      context.startService(stopIntent)
-      AlarmStateStore.setRingingState(context, false, null, null, false)
+      AlarmForegroundService.stopImmediately(context)
 
       val triggerAt = System.currentTimeMillis() + snoozeMinutes.coerceIn(1, 30) * 60_000L
       AlarmScheduler.scheduleExactAlarm(

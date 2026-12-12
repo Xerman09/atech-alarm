@@ -38,6 +38,30 @@ class AlarmForegroundService : Service() {
     const val ACTION_START = "expo.modules.alarmengine.START_ALARM"
     const val ACTION_STOP = "expo.modules.alarmengine.STOP_ALARM"
     private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+
+    @Volatile
+    private var activeInstance: AlarmForegroundService? = null
+
+    fun stopImmediately(context: Context) {
+      AlarmStateStore.setRingingState(context, false, null, null, false)
+      activeInstance?.let { service ->
+        service.stopAlarmPlayback()
+        try {
+          service.stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (_: Exception) {
+        }
+        service.stopSelf()
+      }
+      try {
+        context.stopService(Intent(context, AlarmForegroundService::class.java))
+      } catch (_: Exception) {
+      }
+      try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.cancel(NOTIFICATION_ID)
+      } catch (_: Exception) {
+      }
+    }
   }
 
   private var mediaPlayer: MediaPlayer? = null
@@ -95,6 +119,15 @@ class AlarmForegroundService : Service() {
       return START_NOT_STICKY
     }
 
+    // If OS redelivered a null intent after the alarm was already stopped, do NOT restart ringing
+    if (intent == null && !AlarmStateStore.isCurrentlyRinging(this)) {
+      stopAlarmPlayback()
+      stopSelf()
+      return START_NOT_STICKY
+    }
+
+    activeInstance = this
+
     val alarmId = intent?.getStringExtra(AlarmScheduler.EXTRA_ALARM_ID)
       ?: AlarmStateStore.getActiveAlarmId(this)
       ?: "unknown"
@@ -124,6 +157,9 @@ class AlarmForegroundService : Service() {
   }
 
   override fun onDestroy() {
+    if (activeInstance === this) {
+      activeInstance = null
+    }
     stopAlarmPlayback()
     super.onDestroy()
   }
