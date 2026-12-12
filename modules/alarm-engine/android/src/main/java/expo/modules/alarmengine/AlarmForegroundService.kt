@@ -271,15 +271,22 @@ class AlarmForegroundService : Service() {
     // Always force maximum alarm volume even if the user lowered or muted it
     forceMaxAlarmVolume()
 
-    if (activeSoundUri != "default_alarm") {
+    val isCustomFile = activeSoundUri.startsWith("file://") ||
+      activeSoundUri.startsWith("content://")
+
+    if (!isCustomFile && activeSoundUri != "default_alarm") {
       if (startSynthesizedLoudAlarm(activeSoundUri)) {
         return
       }
     }
 
-    val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-      ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-      ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    val alarmUri = if (isCustomFile) {
+      Uri.parse(activeSoundUri)
+    } else {
+      RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    }
 
     try {
       mediaPlayer = MediaPlayer().apply {
@@ -293,11 +300,12 @@ class AlarmForegroundService : Service() {
         setVolume(1.0f, 1.0f)
         isLooping = true
         prepare()
-        attachLoudnessBoost(audioSessionId, 1200)
+        attachLoudnessBoost(audioSessionId, if (isCustomFile) 1800 else 1200)
         start()
       }
     } catch (_: Exception) {
-      // Fallback: keep service alive with vibration even if default ringtone URI is unavailable
+      // Fallback to MAX OVERDRIVE synth if custom audio file fails to load
+      startSynthesizedLoudAlarm("extreme_loud")
     }
   }
 

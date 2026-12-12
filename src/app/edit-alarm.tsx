@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -185,6 +186,26 @@ export default function EditAlarmScreen() {
         },
       },
     ]);
+  };
+
+  const isCustomSound =
+    soundUri.startsWith('file://') || soundUri.startsWith('content://');
+
+  const handlePickCustomAudio = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: 'audio/*',
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      const asset = result.assets[0];
+      const ext = asset.name?.split('.').pop() || 'mp3';
+      const dest = `${FileSystem.documentDirectory}custom_tone_${initial.id}.${ext}`;
+      await FileSystem.copyAsync({ from: asset.uri, to: dest });
+      setSoundUri(dest);
+    } catch {
+      Alert.alert('Audio Error', 'Could not import the selected audio file.');
+    }
   };
 
   const displayHour12 = hours % 12 === 0 ? 12 : hours % 12;
@@ -535,6 +556,24 @@ export default function EditAlarmScreen() {
                     </Pressable>
                   );
                 })}
+                <Pressable
+                  style={[
+                    styles.toneChip,
+                    isCustomSound && styles.toneChipActive,
+                  ]}
+                  onPress={() => {
+                    void handlePickCustomAudio();
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.toneChipText,
+                      isCustomSound && styles.toneChipTextActive,
+                    ]}
+                  >
+                    {isCustomSound ? 'Custom Audio ✓' : '+ Custom MP3'}
+                  </Text>
+                </Pressable>
               </View>
             </View>
 
