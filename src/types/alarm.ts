@@ -32,6 +32,7 @@ export interface Alarm {
   wakeUpCheckEnabled: boolean;
   wakeUpCheckDelayMinutes: number; // 5-10 minutes
   jumpscareEnabled?: boolean; // Randomly triggers (~35% chance) mid-challenge
+  flashlightEnabled?: boolean; // Rapid camera torch strobe while ringing
   isCurrentlyRinging: boolean; // Critical flag for reboot persistence
 }
 
@@ -57,5 +58,6 @@ export const DEFAULT_ALARM_VALUES: Omit<Alarm, 'id'> = {
   wakeUpCheckEnabled: true,
   wakeUpCheckDelayMinutes: 5,
   jumpscareEnabled: true,
+  flashlightEnabled: true,
   isCurrentlyRinging: false,
 };

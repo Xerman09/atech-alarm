@@ -11,6 +11,7 @@ function toNativePayload(alarm: Alarm, triggerAtMillis: number) {
     soundUri: alarm.soundUri,
     volume: alarm.volume,
     antiShutdownEnabled: alarm.antiShutdownEnabled,
+    flashlightEnabled: alarm.flashlightEnabled ?? true,
     wakeUpCheckEnabled: alarm.wakeUpCheckEnabled,
     wakeUpCheckDelayMinutes: alarm.wakeUpCheckDelayMinutes,
     days: alarm.days,

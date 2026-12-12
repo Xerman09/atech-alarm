@@ -7,6 +7,7 @@ export interface NativeAlarmPayload {
   soundUri: string;
   volume: number;
   antiShutdownEnabled: boolean;
+  flashlightEnabled?: boolean;
   wakeUpCheckEnabled: boolean;
   wakeUpCheckDelayMinutes: number;
   days: number[];

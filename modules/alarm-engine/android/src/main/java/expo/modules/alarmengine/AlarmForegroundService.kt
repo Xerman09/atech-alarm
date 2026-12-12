@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -45,6 +47,9 @@ class AlarmForegroundService : Service() {
   private var vibrator: Vibrator? = null
   private var volumeLockReceiverRegistered = false
   private var antiShutdownEnabled = true
+  private var flashlightEnabled = true
+  private var torchOn = false
+  private var rearTorchCameraId: String? = null
   private var activeSoundUri = "extreme_loud"
   private val volumeWatchdogHandler = Handler(Looper.getMainLooper())
   private val volumeWatchdogRunnable = object : Runnable {
@@ -61,6 +66,14 @@ class AlarmForegroundService : Service() {
     ) {
       activeSoundUri = "extreme_loud"
       startAlarmAudio()
+    }
+  }
+  private val strobeRunnable = object : Runnable {
+    override fun run() {
+      if (flashlightEnabled && AlarmStateStore.isCurrentlyRinging(this@AlarmForegroundService)) {
+        toggleTorch(!torchOn)
+        volumeWatchdogHandler.postDelayed(this, 220L)
+      }
     }
   }
 
@@ -91,6 +104,7 @@ class AlarmForegroundService : Service() {
     antiShutdownEnabled = intent?.getBooleanExtra(AlarmScheduler.EXTRA_ANTI_SHUTDOWN, true)
       ?: AlarmStateStore.isActiveAntiShutdownEnabled(this)
     activeSoundUri = intent?.getStringExtra(AlarmScheduler.EXTRA_SOUND_URI) ?: "extreme_loud"
+    flashlightEnabled = intent?.getBooleanExtra("flashlightEnabled", true) ?: true
 
     AlarmStateStore.setRingingState(this, true, alarmId, label, antiShutdownEnabled)
 
@@ -102,6 +116,7 @@ class AlarmForegroundService : Service() {
     registerVolumeLock()
     startAlarmAudio()
     scheduleAudioEscalation()
+    startFlashlightStrobe()
     startVibration()
     launchRingingActivity(alarmId)
 
@@ -218,6 +233,37 @@ class AlarmForegroundService : Service() {
     volumeWatchdogHandler.removeCallbacks(escalationRunnable)
     // Escalate to MAX OVERDRIVE after 60 seconds if alarm is still un-dismissed
     volumeWatchdogHandler.postDelayed(escalationRunnable, 60_000L)
+  }
+
+  private fun startFlashlightStrobe() {
+    if (!flashlightEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    try {
+      val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+      rearTorchCameraId = cm.cameraIdList.firstOrNull { id ->
+        val chars = cm.getCameraCharacteristics(id)
+        val hasFlash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        val isBack = chars.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+        hasFlash && isBack
+      }
+      if (rearTorchCameraId != null) {
+        volumeWatchdogHandler.removeCallbacks(strobeRunnable)
+        volumeWatchdogHandler.post(strobeRunnable)
+      }
+    } catch (_: Exception) {
+      // Device has no flash or camera busy
+    }
+  }
+
+  private fun toggleTorch(enable: Boolean) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    val id = rearTorchCameraId ?: return
+    try {
+      val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+      cm.setTorchMode(id, enable)
+      torchOn = enable
+    } catch (_: Exception) {
+      // Camera may be actively used by Barcode/Photo mission
+    }
   }
 
   private fun startAlarmAudio() {
@@ -393,6 +439,8 @@ class AlarmForegroundService : Service() {
     AlarmStateStore.setRingingState(this, false, null, null, false)
     volumeWatchdogHandler.removeCallbacks(volumeWatchdogRunnable)
     volumeWatchdogHandler.removeCallbacks(escalationRunnable)
+    volumeWatchdogHandler.removeCallbacks(strobeRunnable)
+    toggleTorch(false)
     stopMediaPlayer()
     vibrator?.cancel()
     if (volumeLockReceiverRegistered) {

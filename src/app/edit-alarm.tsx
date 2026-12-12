@@ -109,6 +109,9 @@ export default function EditAlarmScreen() {
   const [jumpscareEnabled, setJumpscareEnabled] = useState(
     initial.jumpscareEnabled ?? true
   );
+  const [flashlightEnabled, setFlashlightEnabled] = useState(
+    initial.flashlightEnabled ?? true
+  );
 
   const adjustHours = (delta: number) => {
     setHours((prev) => (prev + delta + 24) % 24);
@@ -156,6 +159,7 @@ export default function EditAlarmScreen() {
       wakeUpCheckEnabled,
       wakeUpCheckDelayMinutes,
       jumpscareEnabled,
+      flashlightEnabled,
       isCurrentlyRinging: false,
     };
 
@@ -593,6 +597,23 @@ export default function EditAlarmScreen() {
                 value={jumpscareEnabled}
                 onValueChange={setJumpscareEnabled}
                 trackColor={{ false: COLORS.border, true: COLORS.danger }}
+                thumbColor={COLORS.white}
+              />
+            </View>
+
+            <View style={styles.rowDivider} />
+
+            <View style={styles.groupRow}>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowLabel}>Flashlight Strobe</Text>
+                <Text style={styles.rowSub}>
+                  Flashes rear camera LED torch rapidly while ringing
+                </Text>
+              </View>
+              <Switch
+                value={flashlightEnabled}
+                onValueChange={setFlashlightEnabled}
+                trackColor={{ false: COLORS.border, true: COLORS.accent }}
                 thumbColor={COLORS.white}
               />
             </View>

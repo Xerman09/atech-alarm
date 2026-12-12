@@ -65,6 +65,7 @@ class AlarmEngineModule : Module() {
       val soundUri = payload["soundUri"] as? String ?: "default_alarm"
       val volume = (payload["volume"] as? Number)?.toFloat() ?: 1.0f
       val antiShutdown = payload["antiShutdownEnabled"] as? Boolean ?: true
+      val flashlightEnabled = payload["flashlightEnabled"] as? Boolean ?: true
 
       val serviceIntent = Intent(context, AlarmForegroundService::class.java).apply {
         action = AlarmForegroundService.ACTION_START
@@ -73,6 +74,7 @@ class AlarmEngineModule : Module() {
         putExtra(AlarmScheduler.EXTRA_SOUND_URI, soundUri)
         putExtra(AlarmScheduler.EXTRA_VOLUME, volume)
         putExtra(AlarmScheduler.EXTRA_ANTI_SHUTDOWN, antiShutdown)
+        putExtra("flashlightEnabled", flashlightEnabled)
       }
       ContextCompat.startForegroundService(context, serviceIntent)
       true
