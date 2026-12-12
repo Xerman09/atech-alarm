@@ -1,6 +1,6 @@
 export type ChallengeType = 'MATH' | 'SHAKE' | 'BARCODE' | 'TYPING' | 'NONE';
 
-export type ChallengeDifficulty = 1 | 2 | 3;
+export type ChallengeDifficulty = 1 | 2 | 3 | 4;
 
 export interface Alarm {
   id: string;

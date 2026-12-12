@@ -14,13 +14,20 @@ const TARGET_SHAKES: Record<ChallengeDifficulty, number> = {
   1: 30,
   2: 45,
   3: 60,
+  4: 100, // HARDMODE
 };
 
-const SHAKE_THRESHOLD = 1.9; // Vector magnitude > 1.9G
-const SHAKE_COOLDOWN_MS = 160;
+const SHAKE_THRESHOLDS: Record<ChallengeDifficulty, number> = {
+  1: 1.9,
+  2: 1.9,
+  3: 2.0,
+  4: 2.25, // HARDMODE requires harder shakes
+};
+const SHAKE_COOLDOWN_MS = 150;
 
 export function ShakeChallenge({ difficulty, onComplete }: ShakeChallengeProps) {
   const targetShakes = TARGET_SHAKES[difficulty];
+  const shakeThreshold = SHAKE_THRESHOLDS[difficulty];
   const [shakes, setShakes] = useState(0);
   const [magnitude, setMagnitude] = useState(1.0);
   const lastShakeAtRef = useRef(0);
@@ -33,7 +40,7 @@ export function ShakeChallenge({ difficulty, onComplete }: ShakeChallengeProps) 
       setMagnitude(mag);
 
       const now = Date.now();
-      if (mag >= SHAKE_THRESHOLD && now - lastShakeAtRef.current >= SHAKE_COOLDOWN_MS) {
+      if (mag >= shakeThreshold && now - lastShakeAtRef.current >= SHAKE_COOLDOWN_MS) {
         lastShakeAtRef.current = now;
         setShakes((prev) => {
           const next = prev + 1;
@@ -47,7 +54,7 @@ export function ShakeChallenge({ difficulty, onComplete }: ShakeChallengeProps) 
     });
 
     return () => subscription.remove();
-  }, [targetShakes, onComplete]);
+  }, [targetShakes, shakeThreshold, onComplete]);
 
   const progress = Math.min(1, shakes / targetShakes);
   const percent = Math.round(progress * 100);

@@ -24,6 +24,10 @@ const PHRASES_BY_DIFFICULTY: Record<ChallengeDifficulty, string[]> = {
     'We are what we repeatedly do; excellence, therefore, is not an act, but a relentless daily habit that begins the moment the alarm rings.',
     'He who conquers himself is the mightiest warrior—stand up, drink water, and refuse to surrender your morning to five more minutes of sleep.',
   ],
+  4: [
+    'HARDMODE 01: Discipline is never negotiated at 6:00 AM. Stand up right now, splash cold water on your face, and prove that your willpower is stronger than your comfort zone—no snoozes, no excuses, no turning back.',
+    'HARDMODE 02: Every champion wakes up before the rest of the world makes excuses. Type every single character with 100% precision, silence the alarm through pure focus, and take complete command of your day right now.',
+  ],
 };
 
 export function TypingChallenge({

@@ -69,9 +69,11 @@ export default function HomeScreen() {
 
     const specParts: string[] = [formatDaysSummary(item.days).toUpperCase()];
     if (item.challengeType !== 'NONE') {
-      specParts.push(
-        `${challenge.shortLabel.toUpperCase()} L${item.challengeDifficulty}`
-      );
+      const levelTag =
+        item.challengeDifficulty === 4
+          ? 'HARDMODE'
+          : `L${item.challengeDifficulty}`;
+      specParts.push(`${challenge.shortLabel.toUpperCase()} ${levelTag}`);
     }
     if (item.antiShutdownEnabled) {
       specParts.push('GUARD');

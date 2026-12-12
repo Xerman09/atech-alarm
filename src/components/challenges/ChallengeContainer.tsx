@@ -16,12 +16,14 @@ interface ChallengeContainerProps {
 }
 
 const JUMPSCARE_PROBABILITY = 0.35; // Only triggers ~35% of the time so it stays unpredictable
+const HARDMODE_JUMPSCARE_PROBABILITY = 0.55; // Higher chance in HARDMODE, still unpredictable
 
 export function ChallengeContainer({
   alarm,
   onComplete,
 }: ChallengeContainerProps) {
   const [jumpscareVisible, setJumpscareVisible] = useState(false);
+  const isHardmode = alarm.challengeDifficulty === 4;
 
   // Strictly block Android hardware back button while a wake-up challenge is active
   useEffect(() => {
@@ -32,13 +34,16 @@ export function ChallengeContainer({
     return () => subscription.remove();
   }, []);
 
-  // Randomly trigger a single surprise jumpscare mid-challenge (~35% chance)
+  // Randomly trigger a single surprise jumpscare mid-challenge
   useEffect(() => {
     if (alarm.jumpscareEnabled === false || alarm.challengeType === 'NONE') {
       return;
     }
 
-    const shouldScare = Math.random() < JUMPSCARE_PROBABILITY;
+    const chance = isHardmode
+      ? HARDMODE_JUMPSCARE_PROBABILITY
+      : JUMPSCARE_PROBABILITY;
+    const shouldScare = Math.random() < chance;
     if (!shouldScare) return;
 
     const delayMs = 4000 + Math.floor(Math.random() * 9000); // 4s - 13s into the mission
@@ -47,23 +52,30 @@ export function ChallengeContainer({
     }, delayMs);
 
     return () => clearTimeout(timer);
-  }, [alarm.id, alarm.jumpscareEnabled, alarm.challengeType]);
+  }, [alarm.id, alarm.jumpscareEnabled, alarm.challengeType, isHardmode]);
 
   const meta = CHALLENGE_META[alarm.challengeType];
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <View style={styles.badge}>
+        <View style={[styles.badge, isHardmode && styles.badgeHardmode]}>
           <Ionicons
             name={meta.icon as keyof typeof Ionicons.glyphMap}
             size={18}
-            color={COLORS.accent}
+            color={isHardmode ? COLORS.danger : COLORS.accent}
           />
-          <Text style={styles.badgeText}>{meta.label}</Text>
+          <Text
+            style={[styles.badgeText, isHardmode && styles.badgeTextHardmode]}
+          >
+            {meta.label}
+            {isHardmode ? ' · HARDMODE' : ` · L${alarm.challengeDifficulty}`}
+          </Text>
         </View>
         <Text style={styles.subtitle}>
-          Alarm stays active until this mission is complete
+          {isHardmode
+            ? 'HARDMODE active — no snoozes, higher stakes'
+            : 'Alarm stays active until this mission is complete'}
         </Text>
       </View>
 
@@ -125,6 +137,14 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
+  },
+  badgeHardmode: {
+    backgroundColor: COLORS.dangerSoft,
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+  },
+  badgeTextHardmode: {
+    color: COLORS.danger,
   },
   subtitle: {
     color: COLORS.textMuted,

@@ -38,10 +38,21 @@ const CHALLENGE_TYPES: ChallengeType[] = [
   'NONE',
 ];
 
-const DIFFICULTIES: { level: ChallengeDifficulty; label: string }[] = [
-  { level: 1, label: 'I · Easy' },
-  { level: 2, label: 'II · Med' },
-  { level: 3, label: 'III · Brutal' },
+const DIFFICULTIES: {
+  level: ChallengeDifficulty;
+  short: string;
+  name: string;
+  summary: string;
+}[] = [
+  { level: 1, short: 'L1', name: 'Easy', summary: 'Light warm-up mission' },
+  { level: 2, short: 'L2', name: 'Medium', summary: 'Standard wake-up load' },
+  { level: 3, short: 'L3', name: 'Hard', summary: 'Heavy cognitive / physical load' },
+  {
+    level: 4,
+    short: 'L4',
+    name: 'HARDMODE',
+    summary: 'Zero snoozes · brutal target · 55% jumpscare chance',
+  },
 ];
 
 export default function EditAlarmScreen() {
@@ -119,7 +130,7 @@ export default function EditAlarmScreen() {
       enabled: true,
       soundUri,
       snoozeCount: 0,
-      maxSnoozes,
+      maxSnoozes: challengeDifficulty === 4 ? 0 : maxSnoozes,
       challengeType,
       challengeDifficulty,
       barcodeTarget:
@@ -340,29 +351,65 @@ export default function EditAlarmScreen() {
           </View>
 
           {challengeType !== 'NONE' ? (
-            <View style={styles.difficultyBar}>
-              {DIFFICULTIES.map((diff) => {
-                const active = challengeDifficulty === diff.level;
-                return (
-                  <Pressable
-                    key={diff.level}
-                    style={[
-                      styles.diffSegment,
-                      active && styles.diffSegmentActive,
-                    ]}
-                    onPress={() => setChallengeDifficulty(diff.level)}
-                  >
-                    <Text
+            <View style={styles.levelBlock}>
+              <View style={styles.levelHeader}>
+                <Text style={styles.levelKicker}>LEVEL</Text>
+                <Text
+                  style={[
+                    styles.levelSummary,
+                    challengeDifficulty === 4 && styles.levelSummaryHardmode,
+                  ]}
+                >
+                  {
+                    DIFFICULTIES.find((d) => d.level === challengeDifficulty)
+                      ?.summary
+                  }
+                </Text>
+              </View>
+              <View style={styles.difficultyBar}>
+                {DIFFICULTIES.map((diff) => {
+                  const active = challengeDifficulty === diff.level;
+                  const isHardmode = diff.level === 4;
+                  return (
+                    <Pressable
+                      key={diff.level}
                       style={[
-                        styles.diffText,
-                        active && styles.diffTextActive,
+                        styles.diffSegment,
+                        active &&
+                          (isHardmode
+                            ? styles.diffSegmentHardmode
+                            : styles.diffSegmentActive),
                       ]}
+                      onPress={() => {
+                        setChallengeDifficulty(diff.level);
+                        if (isHardmode) {
+                          setMaxSnoozes(0);
+                        }
+                      }}
                     >
-                      {diff.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Text
+                        style={[
+                          styles.diffCode,
+                          active && styles.diffTextActive,
+                          isHardmode && !active && styles.diffHardmodeIdle,
+                        ]}
+                      >
+                        {diff.short}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.diffText,
+                          active && styles.diffTextActive,
+                          isHardmode && !active && styles.diffHardmodeIdle,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {diff.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           ) : null}
 
@@ -794,20 +841,61 @@ const styles = StyleSheet.create({
     padding: 3,
     gap: 3,
   },
+  levelBlock: {
+    gap: 8,
+  },
+  levelHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  levelKicker: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.6,
+    color: COLORS.textMuted,
+  },
+  levelSummary: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    flex: 1,
+    textAlign: 'right',
+  },
+  levelSummaryHardmode: {
+    color: COLORS.danger,
+    fontWeight: '700',
+  },
   diffSegment: {
     flex: 1,
     paddingVertical: 9,
+    paddingHorizontal: 4,
     borderRadius: RADIUS.xs,
     alignItems: 'center',
+    gap: 2,
   },
   diffSegmentActive: {
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
   },
+  diffSegmentHardmode: {
+    backgroundColor: COLORS.danger,
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+  },
+  diffCode: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+    color: COLORS.textMuted,
+  },
+  diffHardmodeIdle: {
+    color: COLORS.danger,
+  },
   diffText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '800',
     color: COLORS.textMuted,
   },
   diffTextActive: {

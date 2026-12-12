@@ -37,18 +37,30 @@ function generateProblem(difficulty: ChallengeDifficulty): MathProblem {
     return { expression: `${a} × ${b} + ${c}`, answer: a * b + c };
   }
 
-  // Difficulty 3: Brutal
-  const a = randomInt(12, 24);
-  const b = randomInt(6, 14);
-  const c = randomInt(15, 60);
+  if (difficulty === 3) {
+    const a = randomInt(12, 24);
+    const b = randomInt(6, 14);
+    const c = randomInt(15, 60);
+    const isAdd = Math.random() >= 0.5;
+    return isAdd
+      ? { expression: `(${a} × ${b}) + ${c}`, answer: a * b + c }
+      : { expression: `(${a} × ${b}) - ${c}`, answer: a * b - c };
+  }
+
+  // Level 4: HARDMODE
+  const a = randomInt(13, 29);
+  const b = randomInt(7, 16);
+  const c = randomInt(6, 15);
+  const d = randomInt(4, 12);
   const isAdd = Math.random() >= 0.5;
   return isAdd
-    ? { expression: `(${a} × ${b}) + ${c}`, answer: a * b + c }
-    : { expression: `(${a} × ${b}) - ${c}`, answer: a * b - c };
+    ? { expression: `(${a} × ${b}) + (${c} × ${d})`, answer: a * b + c * d }
+    : { expression: `(${a} × ${b}) - (${c} × ${d})`, answer: a * b - c * d };
 }
 
 export function MathChallenge({ difficulty, onComplete }: MathChallengeProps) {
-  const totalProblems = difficulty === 1 ? 2 : difficulty === 2 ? 3 : 5;
+  const totalProblems =
+    difficulty === 1 ? 2 : difficulty === 2 ? 3 : difficulty === 3 ? 5 : 7;
   const problems = useMemo(
     () => Array.from({ length: totalProblems }, () => generateProblem(difficulty)),
     [difficulty, totalProblems]
@@ -73,6 +85,10 @@ export function MathChallenge({ difficulty, onComplete }: MathChallengeProps) {
     if (Number.isNaN(parsed) || parsed !== current.answer) {
       setWrongAttempt(true);
       setInput('');
+      // HARDMODE penalty: wrong answer steps you back 1 problem
+      if (difficulty === 4 && index > 0) {
+        setIndex((prev) => Math.max(0, prev - 1));
+      }
       return;
     }
 
