@@ -6,6 +6,7 @@ import { BarcodeChallenge } from '@/components/challenges/BarcodeChallenge';
 import { JumpscareOverlay } from '@/components/challenges/JumpscareOverlay';
 import { MathChallenge } from '@/components/challenges/MathChallenge';
 import { MemoryGridChallenge } from '@/components/challenges/MemoryGridChallenge';
+import { PhotoMatchChallenge } from '@/components/challenges/PhotoMatchChallenge';
 import { ShakeChallenge } from '@/components/challenges/ShakeChallenge';
 import { StepCounterChallenge } from '@/components/challenges/StepCounterChallenge';
 import { TypingChallenge } from '@/components/challenges/TypingChallenge';
@@ -33,6 +34,9 @@ export function ChallengeContainer({
     const pool: ChallengeType[] = ['MATH', 'MEMORY', 'STEPS', 'SHAKE', 'TYPING'];
     if (alarm.barcodeTarget?.trim()) {
       pool.push('BARCODE');
+    }
+    if (alarm.photoTargetUri?.trim()) {
+      pool.push('PHOTO');
     }
     return pool[Math.floor(Math.random() * pool.length)];
   }, [alarm.id, alarm.challengeType, alarm.barcodeTarget]);
@@ -111,6 +115,11 @@ export function ChallengeContainer({
         ) : resolvedChallengeType === 'SHAKE' ? (
           <ShakeChallenge
             difficulty={alarm.challengeDifficulty}
+            onComplete={onComplete}
+          />
+        ) : resolvedChallengeType === 'PHOTO' ? (
+          <PhotoMatchChallenge
+            photoTargetUri={alarm.photoTargetUri}
             onComplete={onComplete}
           />
         ) : resolvedChallengeType === 'BARCODE' ? (

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SPACING } from '@/constants/theme';
@@ -35,6 +37,7 @@ const CHALLENGE_TYPES: ChallengeType[] = [
   'MATH',
   'MEMORY',
   'STEPS',
+  'PHOTO',
   'SHAKE',
   'BARCODE',
   'TYPING',
@@ -84,6 +87,11 @@ export default function EditAlarmScreen() {
   const [challengeDifficulty, setChallengeDifficulty] =
     useState<ChallengeDifficulty>(initial.challengeDifficulty);
   const [barcodeTarget, setBarcodeTarget] = useState(initial.barcodeTarget ?? '');
+  const [photoTargetUri, setPhotoTargetUri] = useState(
+    initial.photoTargetUri ?? ''
+  );
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const photoCameraRef = useRef<ComponentRef<typeof CameraView>>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [maxSnoozes, setMaxSnoozes] = useState(initial.maxSnoozes);
@@ -138,6 +146,10 @@ export default function EditAlarmScreen() {
       challengeDifficulty,
       barcodeTarget:
         challengeType === 'BARCODE' ? barcodeTarget.trim() : undefined,
+      photoTargetUri:
+        challengeType === 'PHOTO' && photoTargetUri
+          ? photoTargetUri
+          : undefined,
       antiShutdownEnabled,
       wakeUpCheckEnabled,
       wakeUpCheckDelayMinutes,
@@ -416,6 +428,32 @@ export default function EditAlarmScreen() {
             </View>
           ) : null}
 
+          {challengeType === 'PHOTO' ? (
+            <View style={styles.barcodePanel}>
+              {photoTargetUri ? (
+                <Image
+                  source={{ uri: photoTargetUri }}
+                  style={{ width: 48, height: 48, borderRadius: 8 }}
+                />
+              ) : null}
+              <Pressable
+                style={[styles.scanBtn, { flex: 1, justifyContent: 'center', paddingVertical: 14 }]}
+                onPress={async () => {
+                  if (!cameraPermission?.granted) {
+                    const res = await requestCameraPermission();
+                    if (!res.granted) return;
+                  }
+                  setPhotoModalOpen(true);
+                }}
+              >
+                <Ionicons name="camera-outline" size={16} color={COLORS.accent} />
+                <Text style={styles.scanBtnText}>
+                  {photoTargetUri ? 'RETAKE TARGET PHOTO' : 'CAPTURE TARGET PHOTO'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
           {challengeType === 'BARCODE' ? (
             <View style={styles.barcodePanel}>
               <TextInput
@@ -628,6 +666,42 @@ export default function EditAlarmScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
+
+      <Modal
+        visible={photoModalOpen}
+        animationType="slide"
+        onRequestClose={() => setPhotoModalOpen(false)}
+      >
+        <View style={styles.scannerModal}>
+          <CameraView
+            ref={photoCameraRef}
+            style={styles.scannerCamera}
+            facing="back"
+          />
+          <Pressable
+            style={[styles.saveBtn, { margin: SPACING.md }]}
+            onPress={async () => {
+              const pic = await photoCameraRef.current?.takePictureAsync({
+                quality: 0.35,
+              });
+              if (pic?.uri) {
+                const dest = `${FileSystem.documentDirectory}photo_target_${initial.id}.jpg`;
+                await FileSystem.copyAsync({ from: pic.uri, to: dest });
+                setPhotoTargetUri(dest);
+              }
+              setPhotoModalOpen(false);
+            }}
+          >
+            <Text style={styles.saveBtnText}>SAVE REFERENCE PHOTO</Text>
+          </Pressable>
+          <Pressable
+            style={styles.scannerCloseBtn}
+            onPress={() => setPhotoModalOpen(false)}
+          >
+            <Text style={styles.scannerCloseText}>CANCEL</Text>
+          </Pressable>
+        </View>
+      </Modal>
 
       <Modal
         visible={scannerOpen}

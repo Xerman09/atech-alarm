@@ -5,6 +5,7 @@ export type ChallengeType =
   | 'TYPING'
   | 'MEMORY'
   | 'STEPS'
+  | 'PHOTO'
   | 'RANDOM'
   | 'NONE';
 
@@ -24,6 +25,7 @@ export interface Alarm {
   challengeType: ChallengeType;
   challengeDifficulty: ChallengeDifficulty;
   barcodeTarget?: string;
+  photoTargetUri?: string;
   antiShutdownEnabled: boolean;
   wakeUpCheckEnabled: boolean;
   wakeUpCheckDelayMinutes: number; // 5-10 minutes

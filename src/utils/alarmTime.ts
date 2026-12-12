@@ -50,6 +50,12 @@ export const CHALLENGE_META: Record<
     description: 'Get out of bed and walk 15–50 real steps.',
     icon: 'footsteps-outline',
   },
+  PHOTO: {
+    label: 'Photo Match',
+    shortLabel: 'Photo',
+    description: 'Snap a photo matching a registered spot (e.g. bathroom sink).',
+    icon: 'camera-outline',
+  },
   RANDOM: {
     label: 'Random Mission',
     shortLabel: 'Random',
