@@ -63,6 +63,12 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="stats"
+          options={{
+            title: 'Morning Stats',
+          }}
+        />
+        <Stack.Screen
           name="ringing"
           options={{
             headerShown: false,

@@ -1,4 +1,5 @@
 import { AlarmEngine } from '../../modules/alarm-engine';
+import { statsStorage } from '@/services/statsStorage';
 import { alarmStorage } from '@/services/storage';
 import type { Alarm } from '@/types/alarm';
 import { getNextTriggerDate } from '@/utils/alarmTime';
@@ -63,6 +64,7 @@ export const alarmService = {
   },
 
   async snoozeActiveAlarm(alarm: Alarm): Promise<void> {
+    statsStorage.recordSnooze();
     const updated: Alarm = {
       ...alarm,
       snoozeCount: alarm.snoozeCount + 1,
@@ -74,10 +76,22 @@ export const alarmService = {
   },
 
   async stopActiveAlarm(alarm?: Alarm): Promise<void> {
+    const startedAt = alarmStorage.getRingingState().startedAt;
     await AlarmEngine.stopAlarm();
     alarmStorage.setRingingState(false, null);
 
     if (!alarm) return;
+
+    const dismissSeconds = startedAt
+      ? Math.max(1, Math.round((Date.now() - startedAt) / 1000))
+      : 1;
+    statsStorage.recordDismissal({
+      label: alarm.label,
+      challengeType: alarm.challengeType,
+      difficulty: alarm.challengeDifficulty,
+      dismissSeconds,
+      snoozesUsed: alarm.snoozeCount,
+    });
 
     // Reset snooze count and reschedule if repeating, otherwise disable one-shot alarm
     if (alarm.days.length > 0) {

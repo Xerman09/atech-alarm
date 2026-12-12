@@ -169,31 +169,44 @@ export default function HomeScreen() {
           <Text style={styles.versionCode}>v{appInfo.version}</Text>
         </View>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.guardsBtn,
-            pressed && styles.guardsBtnPressed,
-          ]}
-          onPress={() => router.push('/onboarding')}
-          accessibilityLabel="Permissions and protections setup"
-        >
-          <View
-            style={[
-              styles.guardDot,
-              guardsActive !== null && guardsActive >= 4
-                ? styles.guardDotOk
-                : styles.guardDotWarn,
+        <View style={styles.topActions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.guardsBtn,
+              pressed && styles.guardsBtnPressed,
             ]}
-          />
-          <Text style={styles.guardsBtnText}>
-            GUARDS{guardsActive !== null ? ` ${guardsActive}/6` : ''}
-          </Text>
-          <Ionicons
-            name="chevron-forward"
-            size={13}
-            color={COLORS.textMuted}
-          />
-        </Pressable>
+            onPress={() => router.push('/stats' as never)}
+            accessibilityLabel="Morning wake-up stats"
+          >
+            <Text style={styles.guardsBtnText}>STATS</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.guardsBtn,
+              pressed && styles.guardsBtnPressed,
+            ]}
+            onPress={() => router.push('/onboarding')}
+            accessibilityLabel="Permissions and protections setup"
+          >
+            <View
+              style={[
+                styles.guardDot,
+                guardsActive !== null && guardsActive >= 4
+                  ? styles.guardDotOk
+                  : styles.guardDotWarn,
+              ]}
+            />
+            <Text style={styles.guardsBtnText}>
+              GUARDS{guardsActive !== null ? ` ${guardsActive}/6` : ''}
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={13}
+              color={COLORS.textMuted}
+            />
+          </Pressable>
+        </View>
       </View>
 
       {/* Typographic Hero Readout */}
@@ -308,6 +321,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.textMuted,
     fontVariant: ['tabular-nums'],
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   guardsBtn: {
     flexDirection: 'row',
