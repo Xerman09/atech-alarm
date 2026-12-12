@@ -9,6 +9,7 @@ import { MemoryGridChallenge } from '@/components/challenges/MemoryGridChallenge
 import { PhotoMatchChallenge } from '@/components/challenges/PhotoMatchChallenge';
 import { ReactionTapChallenge } from '@/components/challenges/ReactionTapChallenge';
 import { ShakeChallenge } from '@/components/challenges/ShakeChallenge';
+import { SquatChallenge } from '@/components/challenges/SquatChallenge';
 import { StepCounterChallenge } from '@/components/challenges/StepCounterChallenge';
 import { TypingChallenge } from '@/components/challenges/TypingChallenge';
 import type { Alarm, ChallengeType } from '@/types/alarm';
@@ -37,6 +38,7 @@ export function ChallengeContainer({
       'MEMORY',
       'STEPS',
       'REACTION',
+      'SQUATS',
       'SHAKE',
       'TYPING',
     ];
@@ -122,6 +124,11 @@ export function ChallengeContainer({
           />
         ) : resolvedChallengeType === 'REACTION' ? (
           <ReactionTapChallenge
+            difficulty={alarm.challengeDifficulty}
+            onComplete={onComplete}
+          />
+        ) : resolvedChallengeType === 'SQUATS' ? (
+          <SquatChallenge
             difficulty={alarm.challengeDifficulty}
             onComplete={onComplete}
           />

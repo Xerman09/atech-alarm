@@ -7,6 +7,7 @@ export type ChallengeType =
   | 'STEPS'
   | 'PHOTO'
   | 'REACTION'
+  | 'SQUATS'
   | 'RANDOM'
   | 'NONE';
 

@@ -62,6 +62,12 @@ export const CHALLENGE_META: Record<
     description: 'Tap the fast-moving target dot 10–30 times before it jumps.',
     icon: 'locate-outline',
   },
+  SQUATS: {
+    label: 'Squats Mission',
+    shortLabel: 'Squats',
+    description: 'Hold phone upright and complete 8–25 vertical squats.',
+    icon: 'fitness-outline',
+  },
   RANDOM: {
     label: 'Random Mission',
     shortLabel: 'Random',
