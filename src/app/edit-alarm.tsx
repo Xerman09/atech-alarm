@@ -112,6 +112,9 @@ export default function EditAlarmScreen() {
   const [flashlightEnabled, setFlashlightEnabled] = useState(
     initial.flashlightEnabled ?? true
   );
+  const [accountabilityPhone, setAccountabilityPhone] = useState(
+    initial.accountabilityPhone ?? ''
+  );
 
   const adjustHours = (delta: number) => {
     setHours((prev) => (prev + delta + 24) % 24);
@@ -160,6 +163,8 @@ export default function EditAlarmScreen() {
       wakeUpCheckDelayMinutes,
       jumpscareEnabled,
       flashlightEnabled,
+      accountabilityPhone: accountabilityPhone.trim() || undefined,
+      accountabilityDelayMinutes: 3,
       isCurrentlyRinging: false,
     };
 
@@ -668,6 +673,26 @@ export default function EditAlarmScreen() {
                 </View>
               </>
             ) : null}
+
+            <View style={styles.rowDivider} />
+
+            <View style={styles.groupRow}>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowLabel}>Backup Friend SMS</Text>
+                <Text style={styles.rowSub}>
+                  Alerts this number if un-dismissed after 3 min
+                </Text>
+              </View>
+              <TextInput
+                style={styles.inlineInput}
+                value={accountabilityPhone}
+                onChangeText={setAccountabilityPhone}
+                placeholder="Optional phone"
+                placeholderTextColor={COLORS.textMuted}
+                keyboardType="phone-pad"
+                textAlign="right"
+              />
+            </View>
           </View>
         </View>
 

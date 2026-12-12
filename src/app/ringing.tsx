@@ -3,6 +3,7 @@ import {
   Animated,
   BackHandler,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -31,6 +32,23 @@ export default function RingingScreen() {
   }, [alarmId]);
 
   const [snoozeCount, setSnoozeCount] = useState(alarm?.snoozeCount ?? 0);
+  const [accountabilitySent, setAccountabilitySent] = useState(false);
+
+  // Trigger backup friend SMS alert if alarm stays un-dismissed past grace delay
+  useEffect(() => {
+    const phone = alarm?.accountabilityPhone?.trim();
+    if (!phone || accountabilitySent) return;
+    const delayMs = (alarm?.accountabilityDelayMinutes ?? 3) * 60_000;
+    const timer = setTimeout(() => {
+      setAccountabilitySent(true);
+      const body = encodeURIComponent(
+        `BRUTAL ALARM ALERT: I still haven't woken up for "${alarm?.label ?? 'my alarm'}" after ${alarm?.accountabilityDelayMinutes ?? 3} minutes! Call me!`
+      );
+      const separator = Platform.OS === 'ios' ? '&' : '?';
+      void Linking.openURL(`sms:${phone}${separator}body=${body}`);
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [alarm, accountabilitySent]);
 
   // Block Android hardware back button while ringing
   useEffect(() => {
@@ -113,6 +131,7 @@ export default function RingingScreen() {
           <Text style={styles.signalText}>
             MAX VOLUME LOCKED
             {alarm?.antiShutdownEnabled ? '  ·  ANTI-SHUTDOWN ARMED' : ''}
+            {alarm?.accountabilityPhone ? '  ·  SMS GUARD' : ''}
           </Text>
         </View>
 

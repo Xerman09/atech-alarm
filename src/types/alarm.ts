@@ -33,6 +33,8 @@ export interface Alarm {
   wakeUpCheckDelayMinutes: number; // 5-10 minutes
   jumpscareEnabled?: boolean; // Randomly triggers (~35% chance) mid-challenge
   flashlightEnabled?: boolean; // Rapid camera torch strobe while ringing
+  accountabilityPhone?: string; // Friend's number for overdue SMS shame alert
+  accountabilityDelayMinutes?: number; // Default 3 minutes
   isCurrentlyRinging: boolean; // Critical flag for reboot persistence
 }
 
