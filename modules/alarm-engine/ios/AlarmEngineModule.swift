@@ -24,7 +24,7 @@ public class AlarmEngineModule: Module {
 
       let content = UNMutableNotificationContent()
       content.title = label
-      content.body = "Open Atech Alarm and complete your mission to stop ringing."
+      content.body = "Open Brutal Alarm and complete your mission to stop ringing."
       content.sound = UNNotificationSound.defaultCriticalSound(withAudioVolume: 1.0)
       if #available(iOS 15.0, *) {
         content.interruptionLevel = .timeSensitive

@@ -1,4 +1,4 @@
-# Atech Alarm — Anti-Shutdown Challenge Alarm App
+# Brutal Alarm — Anti-Shutdown Challenge Alarm App
 
 A React Native (**Expo CNG / Development Build**) alarm clock designed to prevent oversleeping by gating dismissal behind wake-up missions and Android/iOS anti-cheat protections, with automated signed APK builds and in-app updates via GitHub Releases.
 

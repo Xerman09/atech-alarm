@@ -14,7 +14,7 @@ class AlarmDeviceAdminReceiver : DeviceAdminReceiver() {
     return if (AlarmStateStore.isCurrentlyRinging(context)) {
       "An alarm is currently ringing! Complete your wake-up mission before disabling Uninstall Guard."
     } else {
-      "Disabling Device Admin will allow Atech Alarm to be uninstalled."
+      "Disabling Device Admin will allow Brutal Alarm to be uninstalled."
     }
   }
 }

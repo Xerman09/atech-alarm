@@ -165,7 +165,7 @@ export default function HomeScreen() {
               enabledCount > 0 ? styles.ledArmed : styles.ledIdle,
             ]}
           />
-          <Text style={styles.brand}>ATECH</Text>
+          <Text style={styles.brand}>BRUTAL ALARM</Text>
           <Text style={styles.versionCode}>v{appInfo.version}</Text>
         </View>
 

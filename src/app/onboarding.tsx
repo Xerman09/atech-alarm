@@ -304,7 +304,7 @@ export default function OnboardingScreen() {
               <Text style={styles.modalKicker}>ACCESSIBILITY DISCLOSURE</Text>
               <Text style={styles.modalTitle}>Power Menu Blocker</Text>
               <Text style={styles.modalBody}>
-                Atech Alarm uses Android&apos;s AccessibilityService strictly to
+                Brutal Alarm uses Android&apos;s AccessibilityService strictly to
                 detect when the system power-off or restart dialog opens while
                 an alarm is actively ringing, and immediately dismisses it.
               </Text>

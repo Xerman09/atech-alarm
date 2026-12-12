@@ -203,7 +203,7 @@ class AlarmEngineModule : Module() {
         putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
         putExtra(
           DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-          "Enable Uninstall Guard so Atech Alarm cannot be deleted while an alarm is armed."
+          "Enable Uninstall Guard so Brutal Alarm cannot be deleted while an alarm is armed."
         )
       }
       activity.startActivity(intent)

@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Atech Alarm",
+    "name": "Brutal Alarm",
     "slug": "atech-alarm",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "atechalarm",
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.atech.alarm",
-      "buildNumber": "13"
+      "buildNumber": "14"
     },
     "android": {
       "package": "com.atech.alarm",
-      "versionCode": 13,
+      "versionCode": 14,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
@@ -41,7 +41,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Atech Alarm to access the camera to scan wake-up barcodes and QR codes."
+          "cameraPermission": "Allow Brutal Alarm to access the camera to scan wake-up barcodes and QR codes."
         }
       ],
       "./plugins/withReleaseSigning",
