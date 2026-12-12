@@ -7,6 +7,7 @@ import {
   Vibration,
   View,
 } from 'react-native';
+import { AlarmEngine } from '../../../modules/alarm-engine';
 
 interface JumpscareOverlayProps {
   visible: boolean;
@@ -39,8 +40,9 @@ export function JumpscareOverlay({ visible, onFinish }: JumpscareOverlayProps) {
     shakeX.setValue(0);
     shakeY.setValue(0);
 
-    // Sharp burst vibration pattern to jolt the user awake
+    // Sharp burst vibration + synthesized max-volume horror stinger sound
     Vibration.vibrate([0, 90, 35, 160, 35, 240]);
+    void AlarmEngine.playJumpscareSound();
 
     // Rapid zoom-in lunge
     Animated.spring(scaleAnim, {

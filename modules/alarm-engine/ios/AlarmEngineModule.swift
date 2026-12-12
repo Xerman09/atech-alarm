@@ -128,6 +128,14 @@ public class AlarmEngineModule: Module {
     AsyncFunction("setIosAppRemovalBlocked") { (blocked: Bool) async -> Bool in
       return await ScreenTimeGuard.shared.setAppRemovalBlocked(blocked)
     }
+
+    AsyncFunction("playJumpscareSound") { () -> Bool in
+      DispatchQueue.main.async {
+        AudioServicesPlaySystemSound(1304)
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+      }
+      return true
+    }
   }
 
   private func startBackgroundAlarmAudio() {

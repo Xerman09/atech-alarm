@@ -40,6 +40,7 @@ export interface NativeAlarmEngineInterface {
   getProtectionStatus(): Promise<ProtectionStatus>;
   requestDeviceAdmin(): Promise<boolean>;
   setIosAppRemovalBlocked(blocked: boolean): Promise<boolean>;
+  playJumpscareSound(): Promise<boolean>;
 }
 
 const NativeAlarmEngine =
@@ -104,5 +105,9 @@ export const AlarmEngine: NativeAlarmEngineInterface = {
   async setIosAppRemovalBlocked(blocked) {
     if (!NativeAlarmEngine) return false;
     return NativeAlarmEngine.setIosAppRemovalBlocked(blocked);
+  },
+  async playJumpscareSound() {
+    if (!NativeAlarmEngine) return false;
+    return NativeAlarmEngine.playJumpscareSound();
   },
 };

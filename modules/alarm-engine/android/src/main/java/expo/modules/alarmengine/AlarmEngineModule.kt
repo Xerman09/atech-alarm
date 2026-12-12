@@ -5,12 +5,20 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.random.Random
 
 class AlarmEngineModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -204,6 +212,79 @@ class AlarmEngineModule : Module() {
 
     AsyncFunction("setIosAppRemovalBlocked") { _: Boolean ->
       false
+    }
+
+    AsyncFunction("playJumpscareSound") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      Thread {
+        playSynthesizedJumpscare(context)
+      }.start()
+      true
+    }
+  }
+
+  private fun playSynthesizedJumpscare(context: Context) {
+    try {
+      val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+      audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
+
+      val sampleRate = 44100
+      val durationSec = 1.05
+      val numSamples = (sampleRate * durationSec).toInt()
+      val pcm = ShortArray(numSamples)
+      val rng = Random(System.nanoTime())
+
+      for (i in 0 until numSamples) {
+        val t = i.toDouble() / sampleRate
+        val env = if (t < 0.015) t / 0.015 else exp(-2.4 * (t - 0.015))
+
+        // Low sub-bass impact slam (85Hz -> 32Hz)
+        val bassFreq = 85.0 * exp(-3.5 * t) + 32.0
+        val bass = sin(2.0 * PI * bassFreq * t) * exp(-4.5 * t) * 0.9
+
+        // Dissonant horror tritone shriek with harsh FM vibrato
+        val mod = sin(2.0 * PI * 42.0 * t) * 140.0
+        val shriek1 = sin(2.0 * PI * (1120.0 + mod) * t)
+        val shriek2 = sin(2.0 * PI * (1585.0 - mod * 0.7) * t)
+        val shriek3 = sin(2.0 * PI * (2340.0 + mod * 1.2) * t) * 0.5
+
+        // Metallic static burst
+        val noise = (rng.nextDouble() * 2.0 - 1.0) * 0.65
+
+        // Hard-clip distortion for cinematic horror stinger punch
+        val raw = (bass + (shriek1 + shriek2 + shriek3) * 0.45 + noise) * env * 2.1
+        val clipped = raw.coerceIn(-1.0, 1.0)
+        pcm[i] = (clipped * Short.MAX_VALUE).toInt().toShort()
+      }
+
+      val bufferSize = pcm.size * 2
+      val track = AudioTrack.Builder()
+        .setAudioAttributes(
+          AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        )
+        .setAudioFormat(
+          AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setSampleRate(sampleRate)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+            .build()
+        )
+        .setTransferMode(AudioTrack.MODE_STATIC)
+        .setBufferSizeInBytes(bufferSize)
+        .build()
+
+      track.write(pcm, 0, pcm.size)
+      track.setVolume(1.0f)
+      track.play()
+      Thread.sleep((durationSec * 1000).toLong() + 120L)
+      track.stop()
+      track.release()
+    } catch (_: Exception) {
+      // Ignore if audio track cannot be acquired
     }
   }
 
