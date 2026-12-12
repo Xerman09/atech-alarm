@@ -6,6 +6,7 @@ export type ChallengeType =
   | 'MEMORY'
   | 'STEPS'
   | 'PHOTO'
+  | 'REACTION'
   | 'RANDOM'
   | 'NONE';
 

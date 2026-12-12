@@ -38,6 +38,7 @@ const CHALLENGE_TYPES: ChallengeType[] = [
   'MEMORY',
   'STEPS',
   'PHOTO',
+  'REACTION',
   'SHAKE',
   'BARCODE',
   'TYPING',

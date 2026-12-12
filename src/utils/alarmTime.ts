@@ -56,6 +56,12 @@ export const CHALLENGE_META: Record<
     description: 'Snap a photo matching a registered spot (e.g. bathroom sink).',
     icon: 'camera-outline',
   },
+  REACTION: {
+    label: 'Reaction Tap',
+    shortLabel: 'Reaction',
+    description: 'Tap the fast-moving target dot 10–30 times before it jumps.',
+    icon: 'locate-outline',
+  },
   RANDOM: {
     label: 'Random Mission',
     shortLabel: 'Random',
