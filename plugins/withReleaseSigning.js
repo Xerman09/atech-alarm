@@ -14,7 +14,10 @@ function withReleaseSigning(config) {
       'android.enableShrinkResourcesInReleaseBuilds': 'true',
       'android.enablePngCrunchInReleaseBuilds': 'true',
       'expo.useLegacyPackaging': 'true',
-      reactNativeArchitectures: 'arm64-v8a,armeabi-v7a',
+      'expo.gif.enabled': 'false',
+      'expo.webp.enabled': 'false',
+      'expo.webp.animated': 'false',
+      reactNativeArchitectures: 'arm64-v8a',
     };
 
     for (const [key, value] of Object.entries(overrides)) {
